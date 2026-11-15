@@ -446,6 +446,9 @@
     "cacheWriteTokens": "Cache write tokens",
     "generationDuration": "Generation duration",
     "totalDuration": "Total duration",
+    "outputSpeed": "Output speed",
+    "outputSpeedValue": "{value} Token/s",
+    "outputSpeedDescription": "Average generation speed for output and reasoning tokens over this request",
     "model": "Model",
     "billingCost": "Call cost",
     "billing": {

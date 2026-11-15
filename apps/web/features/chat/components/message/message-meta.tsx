@@ -12,6 +12,7 @@ import {
   DatabaseZap,
   FilePenLine,
   Forward,
+  Gauge,
   TicketSlash,
   Trash2,
 } from "lucide-react";
@@ -520,6 +521,42 @@ function LatencyBadge({ item }: { item: ChatMetaMessage }) {
         </span>
       </TooltipTrigger>
       <TooltipContent>{isLive ? t("generationDuration") : t("totalDuration")}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function resolveCompletedLatencyMS(item: ChatMetaMessage): number {
+  const storedLatencyMS = item.latencyMS && item.latencyMS > 0 ? item.latencyMS : 0;
+  return storedLatencyMS || calculateElapsedMS(item.createdAt, item.updatedAt);
+}
+
+function TokenSpeedBadge({ item }: { item: ChatMetaMessage }) {
+  const t = useTranslations("chat.meta");
+  if (item.isPending || item.isStreaming) {
+    return null;
+  }
+  const generatedTokens = (item.outputTokens ?? 0) + (item.reasoningTokens ?? 0);
+  const latencyMS = resolveCompletedLatencyMS(item);
+  if (generatedTokens <= 0 || latencyMS <= 0) {
+    return null;
+  }
+  const tokensPerSecond = (generatedTokens * 1000) / latencyMS;
+  if (!Number.isFinite(tokensPerSecond) || tokensPerSecond <= 0) {
+    return null;
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span
+          className="ml-0.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] leading-3.5 font-mono text-muted-foreground/70 bg-muted/30 select-none whitespace-nowrap"
+          aria-label={t("outputSpeed")}
+        >
+          <Gauge className="size-3" strokeWidth={1.4} />
+          {t("outputSpeedValue", { value: tokensPerSecond.toFixed(1) })}
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>{t("outputSpeedDescription")}</TooltipContent>
     </Tooltip>
   );
 }
@@ -1109,6 +1146,7 @@ export function AssistantMessageMeta({
               />
             ) : null}
             {hasLatencyBadge ? <LatencyBadge item={item} /> : null}
+            {showTokenUsage ? <TokenSpeedBadge item={item} /> : null}
             {item.editedAt ? <EditedBadge /> : null}
             {showBillingCost ? <BillingCostBadge item={item} billingDisplay={billingDisplay} /> : null}
           </div>

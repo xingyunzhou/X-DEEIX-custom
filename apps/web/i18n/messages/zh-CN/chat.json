@@ -446,6 +446,9 @@
     "cacheWriteTokens": "缓存(写) tokens",
     "generationDuration": "生成用时",
     "totalDuration": "总用时",
+    "outputSpeed": "输出速度",
+    "outputSpeedValue": "{value} Token/秒",
+    "outputSpeedDescription": "输出与思考 tokens 的平均生成速度（按本次用时计算）",
     "model": "模型",
     "billingCost": "本次调用费用",
     "billing": {
