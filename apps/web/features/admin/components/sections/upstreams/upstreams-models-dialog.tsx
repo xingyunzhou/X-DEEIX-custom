@@ -229,7 +229,11 @@ function ProtocolsDropdown({
           <ChevronDownIcon className="size-3 shrink-0 text-muted-foreground opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72 p-1">
+      <PopoverContent
+        align="start"
+        collisionPadding={12}
+        className="max-h-[min(24rem,var(--radix-popover-content-available-height))] w-72 overflow-y-auto overscroll-contain p-1"
+      >
         <button
           type="button"
           onClick={() => onChange([])}

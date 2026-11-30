@@ -36,18 +36,6 @@ type UpstreamResponse struct {
 	UpdatedAt            string                   `json:"updatedAt"`
 }
 
-// UpstreamSiteTitleResponse 上游接口站点标题解析结果。
-type UpstreamSiteTitleResponse struct {
-	Title string `json:"title"`
-	Host  string `json:"host"`
-}
-
-// UpstreamSiteTitleResponseDoc 上游接口站点标题响应文档。
-type UpstreamSiteTitleResponseDoc struct {
-	ErrorMsg string                    `json:"errorMsg"`
-	Data     UpstreamSiteTitleResponse `json:"data"`
-}
-
 // UpstreamAPIKeyResponse 上游脱敏 API Key 展示项。
 type UpstreamAPIKeyResponse struct {
 	ID        string `json:"id"`

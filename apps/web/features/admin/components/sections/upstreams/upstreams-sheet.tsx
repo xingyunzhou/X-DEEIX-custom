@@ -64,7 +64,6 @@ import {
 } from "@/components/ui/tooltip";
 import {
   createAdminLLMUpstream,
-  getAdminLLMUpstreamSiteTitle,
   updateAdminLLMUpstream,
 } from "@/features/admin/api";
 import type {
@@ -414,7 +413,7 @@ export function UpstreamSheet({
   const formRef = useRef(form);
   const nameTouchedRef = useRef(false);
   const autoFilledNameRef = useRef("");
-  const debouncedBaseUrl = useDebouncedValue(form.baseUrl.trim(), 600);
+  const debouncedBaseUrl = useDebouncedValue(form.baseUrl.trim());
   formRef.current = form;
   useEffect(() => {
     if (open) {
@@ -427,7 +426,7 @@ export function UpstreamSheet({
     }
   }, [open, target]);
 
-  // 新建上游时按接口站点标题回填名称；获取不到标题则回填接口主域。
+  // 新建上游时用接口主域回填名称（如 https://api.example.com/v1 → api.example.com）。
   useEffect(() => {
     if (mode !== "create" || !debouncedBaseUrl) {
       return;
@@ -436,40 +435,12 @@ export function UpstreamSheet({
     if (nameTouchedRef.current && currentName !== autoFilledNameRef.current && currentName.trim()) {
       return;
     }
-    const fallbackHost = resolveUpstreamHost(debouncedBaseUrl);
-    // 先同步回填主域，标题返回后再替换，避免用户等待期间名称为空。
-    if (fallbackHost) {
-      autoFilledNameRef.current = fallbackHost;
-      setForm((prev) => (prev.name === fallbackHost ? prev : { ...prev, name: fallbackHost }));
+    const host = resolveUpstreamHost(debouncedBaseUrl);
+    if (!host) {
+      return;
     }
-    const controller = new AbortController();
-    void (async () => {
-      let nextName = fallbackHost;
-      try {
-        const token = await resolveAccessToken();
-        if (!token) {
-          return;
-        }
-        const title = await getAdminLLMUpstreamSiteTitle(
-          token,
-          normalizeUpstreamURL(debouncedBaseUrl),
-          controller.signal,
-        );
-        nextName = title.title.trim() || title.host.trim() || fallbackHost;
-      } catch {
-        // 标题获取失败时使用主域回填。
-      }
-      if (controller.signal.aborted || !nextName) {
-        return;
-      }
-      const latestName = formRef.current.name;
-      if (nameTouchedRef.current && latestName !== autoFilledNameRef.current && latestName.trim()) {
-        return;
-      }
-      autoFilledNameRef.current = nextName;
-      setForm((prev) => (prev.name === nextName ? prev : { ...prev, name: nextName }));
-    })();
-    return () => controller.abort();
+    autoFilledNameRef.current = host;
+    setForm((prev) => (prev.name === host ? prev : { ...prev, name: host }));
   }, [debouncedBaseUrl, mode]);
 
   function setField<K extends keyof FormState>(key: K, value: FormState[K]) {
