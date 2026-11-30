@@ -209,6 +209,32 @@ function ProtocolsDropdown({
     onChange(resolveNextRouteProtocolSelection(value, protocol));
   }
 
+  const wheelCleanupRef = React.useRef<(() => void) | null>(null);
+  const setScrollContainer = React.useCallback((node: HTMLDivElement | null) => {
+    wheelCleanupRef.current?.();
+    wheelCleanupRef.current = null;
+    if (!node) {
+      return;
+    }
+    const handleWheel = (event: WheelEvent) => {
+      if (node.scrollHeight <= node.clientHeight) {
+        return;
+      }
+      // Dialog 的滚动锁会拦截 portal 弹层的默认滚轮滚动，这里显式滚动。
+      event.preventDefault();
+      event.stopPropagation();
+      const delta =
+        event.deltaMode === 1
+          ? event.deltaY * 16
+          : event.deltaMode === 2
+            ? event.deltaY * node.clientHeight
+            : event.deltaY;
+      node.scrollTop += delta;
+    };
+    node.addEventListener("wheel", handleWheel, { passive: false });
+    wheelCleanupRef.current = () => node.removeEventListener("wheel", handleWheel);
+  }, []);
+
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -230,6 +256,7 @@ function ProtocolsDropdown({
         </Button>
       </PopoverTrigger>
       <PopoverContent
+        ref={setScrollContainer}
         align="start"
         collisionPadding={12}
         className="max-h-[min(24rem,var(--radix-popover-content-available-height))] w-72 overflow-y-auto overscroll-contain p-1"
