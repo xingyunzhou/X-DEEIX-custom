@@ -319,6 +319,39 @@ function isMermaidLanguage(language: string): boolean {
   return language === "mermaid" || language === "mmd";
 }
 
+function CodeBlockActions({ code, language }: { code: string; language: string }) {
+  const commonActions = useTranslations("common.actions");
+  const commonErrors = useTranslations("common.errors");
+  const copyCode = code.replace(/\n$/, "");
+
+  return (
+    <div className="pointer-events-none absolute right-0 top-0 z-20 flex h-8 items-center justify-end">
+      <div
+        className="pointer-events-auto flex shrink-0 items-center gap-2"
+        data-streamdown="code-block-actions"
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <CopyActionButton
+              key={`${language}:${code}`}
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              className={CODE_BLOCK_ACTION_BUTTON_CLASSNAME}
+              value={copyCode}
+              messages={{ copied: commonActions("copied"), failed: commonErrors("copyFailed") }}
+              copyIcon={<StreamdownCopyIcon className="size-3" />}
+              copiedIcon={<StreamdownCheckIcon className="size-3" />}
+              aria-label={commonActions("copy")}
+            />
+          </TooltipTrigger>
+          <TooltipContent side="top">{commonActions("copy")}</TooltipContent>
+        </Tooltip>
+      </div>
+    </div>
+  );
+}
+
 function ExternalLinkSafetyDialog({ isOpen, onClose, onConfirm, url }: ExternalLinkSafetyDialogProps) {
   const t = useTranslations("chat.markdown.externalLink");
   const common = useTranslations("common.actions");
