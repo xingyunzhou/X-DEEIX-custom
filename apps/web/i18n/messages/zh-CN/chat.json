@@ -158,19 +158,6 @@
       "collapse": "折叠",
       "expand": "展开 {count} 行"
     },
-    "artifact": {
-      "openPreview": "预览",
-      "title": "制品预览",
-      "description": "在隔离沙箱中渲染当前代码块。",
-      "preview": "预览",
-      "source": "源码",
-      "copySource": "复制源码",
-      "sourceCopied": "源码已复制",
-      "copyFailed": "源码复制失败",
-      "downloadHtml": "下载 HTML",
-      "empty": "当前代码块为空，暂无法预览。",
-      "security": "预览运行在隔离沙箱中，外部网络、表单、弹窗、父页面访问和存储访问均受限制。"
-    },
     "thinking": {
       "active": "正在思考",
       "done": "思考完成"
@@ -194,45 +181,6 @@
       "formatCsv": "格式化 CSV",
       "formatMarkdown": "格式化 Markdown"
     }
-  },
-  "artifacts": {
-    "title": "制品",
-    "previewTitle": "制品预览",
-    "live": "实时",
-    "complete": "完成",
-    "draft": "草稿",
-    "selectArtifact": "选择制品",
-    "preview": "预览",
-    "source": "源码",
-    "copySource": "复制源码",
-    "sourceCopied": "源码已复制",
-    "copyFailed": "源码复制失败",
-    "download": "下载",
-    "downloadHtml": "下载 HTML",
-    "downloadSvg": "下载 SVG",
-    "openInNewTab": "在新标签页中查看",
-    "openInNewTabBlocked": "浏览器阻止了新标签页",
-    "openInNewTabFailed": "无法打开制品页面",
-    "invalidSvg": "SVG 源码无效，无法预览。",
-    "close": "关闭",
-    "resize": "调整制品宽度",
-    "empty": "当前制品为空，暂无法预览。",
-    "security": "预览运行在隔离沙箱中，外部网络、表单、弹窗、父页面访问和存储访问均受限制。",
-    "save": "保存为制品",
-    "saveTitle": "保存为制品",
-    "saveDescription": "把当前制品保存到制品库，保存后自动生成公开分享链接。",
-    "titleLabel": "标题",
-    "saveAndShare": "保存并分享",
-    "saving": "保存中",
-    "saveSuccess": "制品已保存",
-    "saveFailed": "保存失败",
-    "linkCopied": "链接已复制",
-    "openLink": "打开分享链接",
-    "authTokenMissing": "登录状态已失效，请重新登录",
-    "cancel": "取消",
-    "previewWidth": "预览宽度",
-    "previewWidthFull": "全宽",
-    "previewWidthFixed": "固定宽度"
   },
   "workspace": {
     "title": "项目文件",
@@ -326,17 +274,6 @@
     "memoryValuePlaceholder": "偏好内容（如：请用简洁的中文回复）",
     "savingPreference": "保存中…",
     "savePreference": "保存偏好",
-    "saveArtifact": "保存为制品",
-    "saveArtifactTitle": "保存为制品",
-    "saveArtifactDescription": "把代码块保存为制品，并生成公开分享链接（任何人可通过链接查看）。",
-    "artifactSelect": "选择代码块",
-    "artifactTitleLabel": "名称",
-    "artifactSaveAndShare": "保存并分享",
-    "artifactSaving": "保存中",
-    "artifactSaved": "已保存，分享链接已生成",
-    "artifactSaveFailed": "保存失败",
-    "artifactLinkCopied": "链接已复制",
-    "artifactOpenLink": "打开分享页",
     "deleteMessage": "删除消息",
     "deleteMessageFailed": "删除消息失败"
   },
@@ -788,9 +725,6 @@
         "resultFile": "结果文件",
         "prompt": "提示词",
         "command": "命令",
-        "artifactSaved": "已保存制品",
-        "viewArtifact": "查看制品",
-        "openShare": "打开分享",
         "latencySeparator": "；"
       },
       "nativeStatus": {
@@ -884,7 +818,6 @@
       "types": {
         "skill": "技能",
         "tool": "工具",
-        "card": "卡片",
         "memory": "记忆",
         "recall": "语义召回",
         "summary": "对话摘要",
@@ -1194,12 +1127,12 @@
     "title": "思考强度",
     "description": "控制模型在推理时的思考投入程度。",
     "levels": {
-      "default": "默认",
-      "low": "低",
-      "medium": "中",
-      "high": "高",
-      "xhigh": "最高",
-      "max": "极高"
+      "default": "auto",
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "xhigh": "xhigh",
+      "max": "max"
     }
   },
   "platformTools": {

@@ -21,14 +21,11 @@ import {
   useSidebarConversationField,
 } from "@/entities/conversation";
 import { ChatArea, ChatAreaLoadError, ChatAreaSkeleton } from "@/features/chat/components/sections/chat-area";
-import { ChatArtifactWorkspace } from "@/features/chat/components/sections/chat-artifact";
 import { ChatEmptyState } from "@/features/chat/components/sections/chat-empty";
 import { ChatInput } from "@/features/chat/components/sections/chat-input";
 import { ChatScreenshotPreviewDialog } from "@/features/chat/components/sections/chat-screenshot-preview-dialog";
 import { TemporaryChatModeControl } from "@/features/chat/components/temporary-chat-mode-control";
 import { useChatSession } from "@/features/chat/context/chat-session-context";
-import { useChatArtifactResize } from "@/features/chat/hooks/use-chat-artifact-resize";
-import { useChatArtifacts } from "@/features/chat/hooks/use-chat-artifacts";
 import { useChatAttachments } from "@/features/chat/hooks/use-chat-attachments";
 import { useChatComposerSelection } from "@/features/chat/hooks/use-chat-composer-selection";
 import {
@@ -700,16 +697,6 @@ export function AppChatArea() {
     releaseAttachments,
   });
   const displayMessages = temporaryMode ? temporaryRuntime.messages : messagesWithInlineError;
-  const artifactWorkspace = useChatArtifacts({
-    scopeKey: conversationID,
-    transient: temporaryMode,
-    messages: displayMessages,
-  });
-  const { workspaceRef, artifactResizing, onArtifactResizeStart } = useChatArtifactResize(artifactWorkspace);
-  const hasInlineArtifact = Boolean(artifactWorkspace.activeArtifact && artifactWorkspace.isInlineViewport);
-  const workspaceGridColumns = hasInlineArtifact
-    ? `minmax(0, ${1 - artifactWorkspace.artifactRatio}fr) minmax(0, ${artifactWorkspace.artifactRatio}fr)`
-    : "minmax(0, 1fr) minmax(0, 0fr)";
 
   const selectedModelDefaultOptions = modelOptionPolicyDisabled
     ? EMPTY_CONVERSATION_OPTIONS
@@ -832,17 +819,7 @@ export function AppChatArea() {
           </ChatEmptyState>
         </div>
       ) : (
-        <div
-          ref={workspaceRef}
-          className={cn(
-            "relative grid min-h-0 flex-1 overflow-hidden",
-            artifactResizing
-              ? "transition-none"
-              : "transition-[grid-template-columns] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
-            hasInlineArtifact && "md:overflow-visible",
-          )}
-          style={{ gridTemplateColumns: workspaceGridColumns }}
-        >
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               {isConversationLoading ? (
@@ -874,7 +851,6 @@ export function AppChatArea() {
                   onModelCatalogRefresh={refreshModelCatalogForComposer}
                   onEditImageAttachment={onEditGeneratedImageAttachment}
                   onExtendVideoAttachment={onExtendGeneratedVideoAttachment}
-                  onOpenCodeArtifact={artifactWorkspace.openArtifact}
                   onCycleMessageBranch={onCycleMessageBranch}
                   onToggleStar={temporaryMode ? undefined : onToggleActiveConversationStar}
                   onRename={temporaryMode ? undefined : onRenameActiveConversation}
@@ -902,7 +878,6 @@ export function AppChatArea() {
                   showProcessTrace={showProcessTrace}
                   billingDisplayCurrency={billingDisplayCurrency}
                   billingDisplayUsdToCnyRate={billingDisplayUsdToCnyRate}
-                  splitRightInset={hasInlineArtifact}
                   contentWidthClassName={chatContentWidthClassName}
                   onScreenshotLatest={screenshot.captureLatestMessages}
                   onScreenshotSelect={screenshot.startSelectionScreenshot}
@@ -930,16 +905,6 @@ export function AppChatArea() {
               </div>
             ) : null}
           </div>
-
-          <ChatArtifactWorkspace
-            artifact={artifactWorkspace.activeArtifact}
-            artifacts={artifactWorkspace.artifacts}
-            isInlineViewport={artifactWorkspace.isInlineViewport}
-            onArtifactChange={artifactWorkspace.selectArtifact}
-            onClose={artifactWorkspace.closeArtifact}
-            onResizeReset={artifactWorkspace.resetArtifactRatio}
-            onResizeStart={onArtifactResizeStart}
-          />
         </div>
       )}
 

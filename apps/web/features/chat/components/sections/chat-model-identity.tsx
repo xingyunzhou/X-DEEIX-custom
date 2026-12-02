@@ -33,6 +33,7 @@ export function ChatModelIdentity({
       <div className="min-w-0 flex-1 overflow-hidden">
         <div className={cn("flex items-center", compact ? "gap-1" : "gap-1.5")}>
           <p
+            title={platformModelName}
             className={cn(
               "truncate font-medium text-foreground",
               compact ? "text-[12.5px] leading-4" : "text-[13px] leading-4.5",

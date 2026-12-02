@@ -41,8 +41,6 @@ func Models() []any {
 		&model.ProjectFile{},
 		&model.ProjectImport{},
 		&model.ConversationShare{},
-		&model.Artifact{},
-		&model.ArtifactShare{},
 		&model.Message{},
 		&model.ConversationMessageFeedback{},
 		&model.Attachment{},
@@ -55,7 +53,6 @@ func Models() []any {
 		&model.ChatRunEvent{},
 		&model.ChatContextRecord{},
 		&model.UserMemory{},
-		&model.DocCard{},
 		&model.DynamicPrompt{},
 		&model.BillingPlan{},
 		&model.BillingPrice{},
@@ -219,7 +216,25 @@ func Migrate(db *gorm.DB) error {
 	if err := backfillContextArtifactMessageIDs(db); err != nil {
 		return err
 	}
+	if err := dropRemovedArtifactAndDocCardTables(db); err != nil {
+		return err
+	}
 	return backfillUsageLedgerBillingAt(db)
+}
+
+// dropRemovedArtifactAndDocCardTables 清除已下线功能遗留的制品与文档卡片表。
+// 数据不可恢复；按外键引用顺序先删分享表，再删制品表和卡片表。
+func dropRemovedArtifactAndDocCardTables(db *gorm.DB) error {
+	tables := []string{"chat_artifact_shares", "chat_artifacts", "chat_doc_cards"}
+	for _, table := range tables {
+		if !db.Migrator().HasTable(table) {
+			continue
+		}
+		if err := db.Migrator().DropTable(table); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func migrateCredentialNameUniqueIndex(db *gorm.DB) error {

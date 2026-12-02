@@ -912,7 +912,6 @@ func (r *Repo) DeleteAccountHardWithStoragePaths(ctx context.Context, userID uin
 		roleSubQuery := tx.Unscoped().Model(&model.ConversationRole{}).Select("id").Where("user_id = ?", userID)
 		agentGroupSubQuery := tx.Unscoped().Model(&model.AgentGroup{}).Select("id").Where("user_id = ?", userID)
 		agentGroupRunSubQuery := tx.Unscoped().Model(&model.AgentGroupRun{}).Select("id").Where("user_id = ?", userID)
-		artifactSubQuery := tx.Unscoped().Model(&model.Artifact{}).Select("id").Where("user_id = ?", userID)
 
 		steps := []struct {
 			label string
@@ -1009,18 +1008,6 @@ func (r *Repo) DeleteAccountHardWithStoragePaths(ctx context.Context, userID uin
 				},
 			},
 			{
-				label: "artifact_shares",
-				run: func(db *gorm.DB) error {
-					return db.Unscoped().Where("artifact_id IN (?) OR user_id = ?", artifactSubQuery, userID).Delete(&model.ArtifactShare{}).Error
-				},
-			},
-			{
-				label: "artifacts",
-				run: func(db *gorm.DB) error {
-					return db.Unscoped().Where("user_id = ?", userID).Delete(&model.Artifact{}).Error
-				},
-			},
-			{
 				label: "conversation_shares",
 				run: func(db *gorm.DB) error {
 					return db.Unscoped().Where("conversation_id IN (?) OR user_id = ?", conversationSubQuery, userID).Delete(&model.ConversationShare{}).Error
@@ -1030,12 +1017,6 @@ func (r *Repo) DeleteAccountHardWithStoragePaths(ctx context.Context, userID uin
 				label: "chat_credentials",
 				run: func(db *gorm.DB) error {
 					return db.Unscoped().Where("user_id = ?", userID).Delete(&model.Credential{}).Error
-				},
-			},
-			{
-				label: "doc_cards",
-				run: func(db *gorm.DB) error {
-					return db.Unscoped().Where("user_id = ?", userID).Delete(&model.DocCard{}).Error
 				},
 			},
 			{

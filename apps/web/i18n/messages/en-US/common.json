@@ -82,9 +82,7 @@
     "fallbackUser": "User",
     "today": "Today",
     "archived": "Archived",
-    "yesterday": "Yesterday",
-    "docCards": "Cards",
-    "artifacts": "Artifacts"
+    "yesterday": "Yesterday"
   },
   "time": {
     "todayTime": "{time}",

@@ -26,8 +26,6 @@ const projectRoutes = {
   "/recent": "app/(app)/(project)/recent/page.tsx",
   "/canvas": "app/(app)/(project)/canvas/page.tsx",
   "/files": "app/(app)/(project)/files/page.tsx",
-  "/doc-cards": "app/(app)/(project)/doc-cards/page.tsx",
-  "/artifacts": "app/(app)/(project)/artifacts/page.tsx",
   "/knowledges": "app/(app)/(project)/knowledges/page.tsx",
   "/skills-prompt": "app/(app)/(project)/skills-prompt/page.tsx",
   "/agent-groups": "app/(app)/(project)/agent-groups/page.tsx",
@@ -46,10 +44,8 @@ for (const href of hrefsFrom("features/admin/model/admin-sections.ts")) {
 }
 
 assertRoute("/share", "app/(app)/share/page.tsx", "share navigation");
-assertRoute("/share/artifact", "app/(app)/share/artifact/page.tsx", "artifact share link");
 assertRoute("/share/file", "app/(app)/share/file/page.tsx", "file share link");
 
-assert.match(source("shared/api/artifacts.ts"), /\/share\/artifact/);
 assert.match(source("shared/api/file.ts"), /\/share\/file/);
 
 console.log("navigation route smoke checks passed");

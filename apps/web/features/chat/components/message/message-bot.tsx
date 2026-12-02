@@ -31,11 +31,9 @@ import { MessageKnowledgeSources } from "@/features/chat/components/message/mess
 import type { AssistantReaction } from "@/features/chat/components/message/message-meta";
 import { AssistantMessageMeta } from "@/features/chat/components/message/message-meta";
 import { MessageProcessTrace, MessageTraceEventBlocks } from "@/features/chat/components/message/message-process-trace";
-import { MessageSavedArtifactCards } from "@/features/chat/components/message/message-tool-trace";
 import { PlatformToolApprovalCard } from "@/features/chat/components/message/platform-tool-approval-card";
 import { type ProjectChange, projectChanges } from "@/features/chat/components/sections/chat-project-workspace";
 import { resolveLeadingImagePreview } from "@/features/chat/model/media-image-preview";
-import { collectSavedArtifactTraceItems } from "@/features/chat/model/message-process-trace";
 import {
   clearLiveUpstreamThinkTrace,
   mergeLiveUpstreamThinkTrace,
@@ -55,7 +53,7 @@ import { resolveAccessToken } from "@/shared/auth/resolve-access-token";
 import type { FileContentLoader, PreviewDialogFile } from "@/shared/components/file-preview/preview-dialog";
 import { registerSignedMarkdownImageURL } from "@/shared/lib/markdown-image-source";
 import { PreviewMedia } from "@/shared/components/file-preview/preview-media";
-import { type MarkdownArtifactActions, MarkdownImage } from "@/shared/components/markdown/streamdown-components";
+import { MarkdownImage } from "@/shared/components/markdown/streamdown-components";
 import { StreamdownRender } from "@/shared/components/markdown/streamdown-render";
 import { MediaActionBar, MediaActionButton } from "@/shared/components/media-action-bar";
 import { useBranding } from "@/shared/config/branding-provider";
@@ -206,7 +204,6 @@ type ChatMessageBotProps = {
   onEditImageAttachment?: (attachment: MessageAttachment, sourceModelName?: string) => void;
   onExtendVideoAttachment?: (attachment: MessageAttachment, sourceModelName?: string) => void;
   onOpenProjectChange?: (change: ProjectChange) => void;
-  artifactActions?: MarkdownArtifactActions;
   showBranchNavigator?: boolean;
   contentWidthClassName?: string;
   screenshotMeta?: React.ReactNode;
@@ -241,7 +238,6 @@ export function ChatMessageBot({
   onEditImageAttachment,
   onExtendVideoAttachment,
   onOpenProjectChange,
-  artifactActions,
   showBranchNavigator = true,
   contentWidthClassName = "max-w-[1080px]",
   screenshotMeta,
@@ -323,14 +319,6 @@ export function ChatMessageBot({
   const upstreamThink = processTrace?.upstreamThink;
   const toolTrace = processTrace?.tools;
   const traceEvents = processTrace?.events ?? EMPTY_TRACE_EVENTS;
-  const savedArtifacts = React.useMemo(
-    () =>
-      collectSavedArtifactTraceItems([
-        ...traceEvents.map((event) => event.payloadJson),
-        toolTrace?.payloadJson,
-      ]),
-    [toolTrace?.payloadJson, traceEvents],
-  );
   const messageStreaming = Boolean(item.isStreaming);
   const renderableMediaAttachments = React.useMemo(
     () =>
@@ -533,7 +521,6 @@ export function ChatMessageBot({
                 content={streamdownContent}
                 streaming={Boolean(item.isStreaming)}
                 imageActions={markdownImageActions}
-                artifactActions={artifactActions}
               />
             ) : hasInlineContent ? (
               <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{streamdownContent}</p>
@@ -544,15 +531,10 @@ export function ChatMessageBot({
             content={streamdownContent}
             streaming={Boolean(item.isStreaming)}
             imageActions={markdownImageActions}
-            artifactActions={artifactActions}
           />
         ) : hasStreamdownContent ? (
           <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{item.content}</p>
         ) : null}
-        <MessageSavedArtifactCards
-          artifacts={savedArtifacts}
-          className={hasStreamdownContent ? "mt-3" : undefined}
-        />
       </div>
 
       {changes.length > 0 && onOpenProjectChange ? (

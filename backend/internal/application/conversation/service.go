@@ -10,14 +10,12 @@ import (
 	"sync"
 	"time"
 
-	appartifact "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/artifact"
 	appaudit "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/audit"
 	appbilling "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/billing"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/channel"
 	appcompact "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/compact"
 	appcm "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/contentmoderation"
 	appcredentials "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/credentials"
-	appdoccard "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/doccard"
 	appdynamicprompt "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/dynamicprompt"
 	appembedding "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/embedding"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/extraction"
@@ -30,7 +28,6 @@ import (
 	appupload "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/upload"
 	domainagentgroup "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/agentgroup"
 	model "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/conversation"
-	domaindoccard "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/doccard"
 	domaindynamicprompt "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/dynamicprompt"
 	domainknowledgebase "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/knowledgebase"
 	domainmcp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/mcp"
@@ -134,15 +131,6 @@ type agentGroupSettingsReader interface {
 // {{language}} / {{username}} / 时区（{{date}} 等）使用（由 user 服务适配注入）。
 type userProfileReader interface {
 	GetUserProfile(ctx context.Context, userID uint) (locale string, username string, timezone string, err error)
-}
-
-// docCardReader 文档卡片能力（由 doccard 服务注入）：
-// 发送路径用 ListDocCards 做关键字触发注入；平台工具 save/delete_doc_card 走读写方法。
-type docCardReader interface {
-	ListDocCards(ctx context.Context, userID uint) ([]appdoccard.CardView, error)
-	GetDocCard(ctx context.Context, userID uint, publicID string) (*domaindoccard.DocCard, error)
-	UpsertDocCard(ctx context.Context, userID uint, publicID string, input appdoccard.UpsertInput, updatedBy string) (*domaindoccard.DocCard, error)
-	DeleteDocCard(ctx context.Context, userID uint, publicID string) error
 }
 
 // dynamicPromptReader 动态提示词能力（由 dynamicprompt 服务注入），
@@ -273,9 +261,6 @@ type Service struct {
 	userSettingsSvc       userSettingsWriter
 	agentGroupWriter      agentGroupWriter
 	userProfile           userProfileReader
-	artifactSvc           *appartifact.Service
-	docCards              docCardReader
-	docCardCache          sync.Map
 	dynamicPrompts        dynamicPromptReader
 	credentials           credentialResolver
 	dynamicPromptCache    sync.Map
@@ -610,23 +595,6 @@ func (s *Service) SetUserProfileReader(reader userProfileReader) {
 	s.userProfile = reader
 }
 
-// SetArtifactService 注入制品服务（平台工具 save/list/delete/share_artifact 使用）。
-func (s *Service) SetArtifactService(svc *appartifact.Service) {
-	s.artifactSvc = svc
-}
-
-// SetDocCardReader 注入文档卡片读取（关键字触发注入）。
-func (s *Service) SetDocCardReader(reader docCardReader) {
-	s.docCards = reader
-}
-
-// InvalidateDocCardCache 清除用户文档卡片缓存（写入/删除后即时生效）。
-func (s *Service) InvalidateDocCardCache(userID uint) {
-	if userID != 0 {
-		s.docCardCache.Delete(userID)
-	}
-}
-
 // SetDynamicPromptReader 注入动态提示词读取（{{script: name}} 展开 + 平台工具脚本管理）。
 func (s *Service) SetDynamicPromptReader(reader dynamicPromptReader) {
 	s.dynamicPrompts = reader
@@ -802,35 +770,6 @@ func (s *Service) persistPlatformApprovalTerminal(ctx context.Context, record *p
 		"approval_id": record.ID,
 		"status":      record.Status,
 		"tool":        record.ToolName,
-	}
-	if record.Status == platformApprovalStatusApproved && len(toolOutput) > 0 {
-		var result map[string]interface{}
-		if json.Unmarshal([]byte(toolOutput[0]), &result) == nil {
-			executionToolName := strings.TrimSpace(record.ExecutionToolName)
-			if executionToolName == "" {
-				executionToolName = strings.TrimSpace(record.ToolName)
-			}
-			switch executionToolName {
-			case "save_artifact":
-				if artifactID, ok := result["artifact_id"].(string); ok {
-					terminal["artifact_id"] = artifactID
-				}
-				var arguments map[string]interface{}
-				if json.Unmarshal([]byte(record.ArgumentsJSON), &arguments) == nil {
-					for _, key := range []string{"title", "kind"} {
-						if value, ok := arguments[key].(string); ok {
-							terminal[key] = value
-						}
-					}
-				}
-			case "share_artifact":
-				for _, key := range []string{"artifact_id", "share_url"} {
-					if value, ok := result[key].(string); ok {
-						terminal[key] = value
-					}
-				}
-			}
-		}
 	}
 	output, err := marshalPlatformResult(terminal)
 	if err != nil {

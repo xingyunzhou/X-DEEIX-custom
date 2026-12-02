@@ -4,8 +4,6 @@ import { PlusIcon } from "@/components/ui/plus";
 import { Search } from "@/components/animate-ui/icons/search";
 import { Blend } from "@/components/animate-ui/icons/blend";
 import { BookOpen } from "@/components/animate-ui/icons/book-open";
-import { Blocks } from "@/components/animate-ui/icons/blocks";
-import { List } from "@/components/animate-ui/icons/list";
 import { Users } from "@/components/animate-ui/icons/users";
 import { Sparkles } from "@/components/animate-ui/icons/sparkles";
 import type { NavigationItem } from "@/features/layouts/types/navigation";
@@ -45,20 +43,6 @@ export const NAVIGATION_ITEMS = [
     kind: "link",
     href: "/files",
     icon: Layers,
-    group: "secondary",
-  },
-  {
-    id: "docCards",
-    kind: "link",
-    href: "/doc-cards",
-    icon: List,
-    group: "secondary",
-  },
-  {
-    id: "artifacts",
-    kind: "link",
-    href: "/artifacts",
-    icon: Blocks,
     group: "secondary",
   },
   {

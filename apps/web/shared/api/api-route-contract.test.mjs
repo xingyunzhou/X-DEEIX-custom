@@ -19,20 +19,6 @@ const contracts = [
     backendNeedle: 'authRequired.GET("/conversation-runs/stream"',
   },
   {
-    name: "artifact list",
-    frontend: "apps/web/shared/api/artifacts.ts",
-    frontendNeedle: "/api/v1/artifacts?page=",
-    backend: "backend/internal/transport/http/artifact/router.go",
-    backendNeedle: 'authRequired.GET("/artifacts"',
-  },
-  {
-    name: "document cards",
-    frontend: "apps/web/shared/api/doc-cards.ts",
-    frontendNeedle: "/api/v1/doc-cards",
-    backend: "backend/internal/transport/http/doccard/router.go",
-    backendNeedle: 'authRequired.GET("/doc-cards"',
-  },
-  {
     name: "files",
     frontend: "apps/web/shared/api/file.ts",
     frontendNeedle: "/api/v1/files",
@@ -66,13 +52,6 @@ const contracts = [
     frontendNeedle: "/api/v1/skills",
     backend: "backend/internal/transport/http/skill/router.go",
     backendNeedle: 'authRequired.GET("/skills"',
-  },
-  {
-    name: "public artifact share",
-    frontend: "apps/web/shared/api/artifacts.ts",
-    frontendNeedle: "/api/v1/shared-artifacts/",
-    backend: "backend/internal/transport/http/artifact/router.go",
-    backendNeedle: 'public.GET("/shared-artifacts/:share_id"',
   },
   {
     name: "public file share",

@@ -26,8 +26,6 @@ type NavigationLinkItem = NavigationItemBase & {
   id:
     | "recent"
     | "files"
-    | "docCards"
-    | "artifacts"
     | "knowledgeBases"
     | "skillsPrompt"
     | "canvasStudio"

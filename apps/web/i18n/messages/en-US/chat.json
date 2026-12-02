@@ -158,19 +158,6 @@
       "collapse": "Collapse",
       "expand": "Expand {count} lines"
     },
-    "artifact": {
-      "openPreview": "Preview",
-      "title": "Artifact Preview",
-      "description": "Render this code block inside an isolated sandbox.",
-      "preview": "Preview",
-      "source": "Source",
-      "copySource": "Copy source",
-      "sourceCopied": "Source copied",
-      "copyFailed": "Could not copy source",
-      "downloadHtml": "Download HTML",
-      "empty": "This code block is empty and cannot be previewed yet.",
-      "security": "The preview runs in an isolated sandbox with external network, forms, popups, parent page access, and storage access restricted."
-    },
     "thinking": {
       "active": "Thinking",
       "done": "Thinking complete"
@@ -194,45 +181,6 @@
       "formatCsv": "Format CSV",
       "formatMarkdown": "Format Markdown"
     }
-  },
-  "artifacts": {
-    "title": "Artifact",
-    "previewTitle": "Artifact preview",
-    "live": "Live",
-    "complete": "Complete",
-    "draft": "Draft",
-    "selectArtifact": "Select artifact",
-    "preview": "Preview",
-    "source": "Source",
-    "copySource": "Copy source",
-    "sourceCopied": "Source copied",
-    "copyFailed": "Could not copy source",
-    "download": "Download",
-    "downloadHtml": "Download HTML",
-    "downloadSvg": "Download SVG",
-    "openInNewTab": "Open in new tab",
-    "openInNewTabBlocked": "The browser blocked the new tab",
-    "openInNewTabFailed": "Could not open the artifact page",
-    "invalidSvg": "This SVG source is invalid and cannot be previewed.",
-    "close": "Close",
-    "resize": "Resize Artifact",
-    "empty": "This artifact is empty and cannot be previewed yet.",
-    "security": "The preview runs in an isolated sandbox with external network, forms, popups, parent page access, and storage access restricted.",
-    "save": "Save as artifact",
-    "saveTitle": "Save as artifact",
-    "saveDescription": "Save the current artifact to your library and create a public share link.",
-    "titleLabel": "Title",
-    "saveAndShare": "Save & share",
-    "saving": "Saving",
-    "saveSuccess": "Artifact saved",
-    "saveFailed": "Failed to save",
-    "linkCopied": "Link copied",
-    "openLink": "Open share link",
-    "authTokenMissing": "Your session has expired, please sign in again",
-    "cancel": "Cancel",
-    "previewWidth": "Preview width",
-    "previewWidthFull": "Full width",
-    "previewWidthFixed": "Fixed width"
   },
   "workspace": {
     "title": "Project files",
@@ -326,17 +274,6 @@
     "memoryValuePlaceholder": "Preference content, e.g. answer concisely",
     "savingPreference": "Saving...",
     "savePreference": "Save preference",
-    "saveArtifact": "Save as artifact",
-    "saveArtifactTitle": "Save as artifact",
-    "saveArtifactDescription": "Save the code block as an artifact and create a public share link (anyone with the link can view it).",
-    "artifactSelect": "Select code block",
-    "artifactTitleLabel": "Name",
-    "artifactSaveAndShare": "Save & share",
-    "artifactSaving": "Saving",
-    "artifactSaved": "Saved, share link created",
-    "artifactSaveFailed": "Failed to save",
-    "artifactLinkCopied": "Link copied",
-    "artifactOpenLink": "Open share page",
     "deleteMessage": "Delete message",
     "deleteMessageFailed": "Failed to delete message"
   },
@@ -779,9 +716,6 @@
         "resultFile": "Result file",
         "prompt": "Prompt",
         "command": "Command",
-        "artifactSaved": "Artifact saved",
-        "viewArtifact": "View artifact",
-        "openShare": "Open share",
         "latencySeparator": "; "
       },
       "nativeStatus": {
@@ -862,7 +796,6 @@
       "types": {
         "skill": "Skill",
         "tool": "Tool",
-        "card": "Card",
         "memory": "Memory",
         "recall": "Semantic recall",
         "summary": "Conversation summary",
@@ -1172,12 +1105,12 @@
     "title": "Reasoning effort",
     "description": "Controls how much the model thinks before responding.",
     "levels": {
-      "default": "Default",
-      "low": "Low",
-      "medium": "Medium",
-      "high": "High",
-      "xhigh": "Highest",
-      "max": "Max"
+      "default": "auto",
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "xhigh": "xhigh",
+      "max": "max"
     }
   },
   "platformTools": {

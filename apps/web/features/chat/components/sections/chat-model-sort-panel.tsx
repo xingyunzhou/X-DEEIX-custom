@@ -153,7 +153,9 @@ function ModelSortableRow({
         onClick={() => onSelect(model.platformModelName)}
       >
         <ModelIcon iconUrl={iconURL} label={platformModelName} />
-        <span className="min-w-0 flex-1 truncate leading-4">{platformModelName}</span>
+        <span className="min-w-0 flex-1 truncate leading-4" title={platformModelName}>
+          {platformModelName}
+        </span>
         {selected ? <Check className="size-3 shrink-0 text-current" strokeWidth={1.7} /> : null}
       </button>
     </div>

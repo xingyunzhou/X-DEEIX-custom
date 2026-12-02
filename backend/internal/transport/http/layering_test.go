@@ -248,10 +248,10 @@ func assertExportedStructsHaveNoProtocolTags(t *testing.T, root string) {
 		if walkErr != nil || entry.IsDir() || filepath.Ext(path) != ".go" || strings.HasSuffix(path, "_test.go") {
 			return walkErr
 		}
-		// 例外：定制版视图模型包（artifact/doccard/dynamicprompt 的 CardView/PromptView 等，
+		// 例外：定制版视图模型包（dynamicprompt 的 PromptView 等，
 		// jseval 的 Result 工具输出）由传输层或平台工具直接序列化为线上契约；
 		// 迁移到传输层 DTO 前保持豁免。
-		exemptPrefixes := []string{"/artifact/", "/doccard/", "/dynamicprompt/", "/jseval/"}
+		exemptPrefixes := []string{"/dynamicprompt/", "/jseval/"}
 		slashPath := filepath.ToSlash(path)
 		for _, prefix := range exemptPrefixes {
 			if strings.Contains(slashPath, prefix) {

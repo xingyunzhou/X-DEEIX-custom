@@ -12,14 +12,13 @@ import (
 
 	appbilling "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/billing"
 	appchannel "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/channel"
-	appdoccard "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/doccard"
 	appstorage "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/objectstorage"
 	domainconversation "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/conversation"
 	domainmemory "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/memory"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/config"
+	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/pkg/conv"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/ports/llm"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/ports/objectstore"
-	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/pkg/conv"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/shared/apperr"
 )
 
@@ -751,7 +750,6 @@ type userContextInput struct {
 	CurrentArtifacts    []domainconversation.ContextArtifact
 	Snapshot            *snapshotContext
 	Memory              []domainmemory.UserMemory
-	DocCards            []appdoccard.CardView
 	RecallChunks        []domainconversation.MessageChunk
 	// SupportsVision 主模型是否原生支持图片输入：
 	// false 时图片降级为路径标记（Hermes text 模式），不注入像素避免上游 400。
@@ -1086,7 +1084,6 @@ func injectUserContext(
 		len(input.HistoricalArtifacts) == 0 &&
 		input.Snapshot == nil &&
 		len(input.Memory) == 0 &&
-		len(input.DocCards) == 0 &&
 		len(input.RecallChunks) == 0 {
 		return messages
 	}
@@ -1233,7 +1230,6 @@ func formatAttachmentFileContext(fileName string, text string) string {
 type userContextXML struct {
 	summary   string
 	memory    []string
-	cards     string
 	files     []string
 	images    []string
 	evidence  []string
@@ -1245,7 +1241,6 @@ type userContextXML struct {
 func (x userContextXML) empty() bool {
 	return strings.TrimSpace(x.summary) == "" &&
 		len(x.memory) == 0 &&
-		strings.TrimSpace(x.cards) == "" &&
 		len(x.files) == 0 &&
 		len(x.images) == 0 &&
 		len(x.evidence) == 0 &&
@@ -1258,7 +1253,6 @@ func buildUserContextXML(input userContextInput) userContextXML {
 	return userContextXML{
 		summary:   formatSnapshotContext(input.Snapshot),
 		memory:    formatMemoryContext(input.Memory),
-		cards:     formatDocCardsContext(input.DocCards, docCardContentLimit),
 		images:    formatImageAnalysisContext(input.ImageAnalyses),
 		evidence:  formatHistoricalEvidenceContext(input.HistoricalArtifacts),
 		rag:       formatRAGFileContext(input.RAGChunks),
@@ -1424,9 +1418,6 @@ func buildUserContextPrompt(userRequest string, contextXML userContextXML) strin
 		builder.WriteString("\n<mems>\n")
 		builder.WriteString(strings.Join(contextXML.memory, "\n"))
 		builder.WriteString("\n</mems>")
-	}
-	if strings.TrimSpace(contextXML.cards) != "" {
-		builder.WriteString(contextXML.cards)
 	}
 	if len(contextXML.files) > 0 {
 		builder.WriteString("\n<files>\n")
@@ -1687,4 +1678,3 @@ func (s *Service) nonVisionImageExtractText(ctx context.Context, userID uint, fi
 	}
 	return text
 }
-

@@ -85,9 +85,6 @@ export type ProcessTraceLabels = {
       resultFile: string;
       prompt: string;
       command: string;
-      artifactSaved: string;
-      viewArtifact: string;
-      openShare: string;
       latencySeparator: string;
     };
     nativeStatus: {
@@ -181,7 +178,6 @@ export type ProcessTraceLabels = {
     types: {
       skill: string;
       tool: string;
-      card: string;
       memory: string;
       recall: string;
       summary: string;
@@ -290,9 +286,6 @@ export function useProcessTraceLabels(): ProcessTraceLabels {
           resultFile: t("tool.detail.resultFile"),
           prompt: t("tool.detail.prompt"),
           command: t("tool.detail.command"),
-          artifactSaved: t("tool.detail.artifactSaved"),
-          viewArtifact: t("tool.detail.viewArtifact"),
-          openShare: t("tool.detail.openShare"),
           latencySeparator: t("tool.detail.latencySeparator"),
         },
         nativeStatus: {
@@ -387,7 +380,6 @@ export function useProcessTraceLabels(): ProcessTraceLabels {
         types: {
           skill: t("recalled.types.skill"),
           tool: t("recalled.types.tool"),
-          card: t("recalled.types.card"),
           memory: t("recalled.types.memory"),
           recall: t("recalled.types.recall"),
           summary: t("recalled.types.summary"),

@@ -31,8 +31,6 @@ import {
 } from "./adaptive-markdown-table";
 import { StreamdownAdapterStyles } from "./streamdown-adapter-styles";
 import {
-  type MarkdownArtifactActions,
-  MarkdownArtifactActionsContext,
   MarkdownCodePre,
   MarkdownImage,
   type MarkdownImageActions,
@@ -89,7 +87,6 @@ type StreamdownRenderProps = {
   sourcePositions?: boolean;
   autoExpandThinking?: boolean;
   imageActions?: MarkdownImageActions;
-  artifactActions?: MarkdownArtifactActions;
 };
 
 type StreamdownFeatureFlags = {
@@ -695,7 +692,6 @@ export const StreamdownRender = React.memo(function StreamdownRender({
   sourcePositions = false,
   autoExpandThinking = true,
   imageActions,
-  artifactActions,
 }: StreamdownRenderProps) {
   const normalizedContent = React.useMemo(() => {
     const normalized = normalizeStreamdownContent(content, sourcePositions, streaming);
@@ -776,9 +772,8 @@ export const StreamdownRender = React.memo(function StreamdownRender({
             autoExpand={autoExpandThinking}
           />
         ) : null}
-      {markdownSegments.map((segment, index) => (
-        <MarkdownArtifactActionsContext.Provider key={`markdown-${index}`} value={artifactActions ?? null}>
-          <MarkdownImageActionsContext.Provider value={imageActions ?? null}>
+      {markdownSegments.map((segment) => (
+        <MarkdownImageActionsContext.Provider value={imageActions ?? null}>
             <HTMLInlineMarkdownProvider
               className={activeMarkdownClassName}
               components={components}
@@ -807,7 +802,6 @@ export const StreamdownRender = React.memo(function StreamdownRender({
               </Streamdown>
             </HTMLInlineMarkdownProvider>
           </MarkdownImageActionsContext.Provider>
-        </MarkdownArtifactActionsContext.Provider>
         ))}
       </MarkdownTableStreamingContext.Provider>
     </div>

@@ -16,7 +16,6 @@ import (
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/admin"
 	agentgroup "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/agentgroup"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/announcement"
-	appartifact "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/artifact"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/audit"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/auth"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/billing"
@@ -25,7 +24,6 @@ import (
 	appcontentmoderation "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/contentmoderation"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/conversation"
 	appcredentials "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/credentials"
-	appdoccard "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/doccard"
 	appdynamicprompt "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/dynamicprompt"
 	appembedding "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/embedding"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/extraction"
@@ -67,14 +65,12 @@ import (
 	filecache "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/filecache"
 	agentgrouprepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/agentgroup"
 	announcementrepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/announcement"
-	artifactrepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/artifact"
 	auditrepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/audit"
 	billingrepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/billing"
 	channelrepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/channel"
 	contentmoderationrepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/contentmoderation"
 	conversationrepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/conversation"
 	credentialsrepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/credentials"
-	doccardrepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/doccard"
 	dynamicpromptrepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/dynamicprompt"
 	knowledgebaserepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/knowledgebase"
 	logcleanuprepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/logcleanup"
@@ -94,14 +90,12 @@ import (
 	adminhttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/admin"
 	agentgrouphttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/agentgroup"
 	announcementhttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/announcement"
-	artifacthttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/artifact"
 	authhttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/auth"
 	billinghttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/billing"
 	channelhttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/channel"
 	contentmoderationhttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/contentmoderation"
 	conversationhttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/conversation"
 	credentialsh "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/credentials"
-	doccardhttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/doccard"
 	dynamicprompthttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/dynamicprompt"
 	knowledgebasehttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/knowledgebase"
 	mcphttp "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/transport/http/mcp"
@@ -574,17 +568,6 @@ func NewAppWithOptions(opts Options) (*App, error) {
 	conversationService.SetKnowledgeBaseToolService(knowledgeBaseService)
 	knowledgeBaseHandler := knowledgebasehttp.NewHandler(knowledgeBaseService, runtimeCfg)
 	knowledgeBaseModule := knowledgebasehttp.NewModule(knowledgeBaseHandler)
-	artifactRepo := artifactrepo.NewRepo(db)
-	artifactService := appartifact.NewService(artifactRepo)
-	artifactHandler := artifacthttp.NewHandler(artifactService)
-	artifactModule := artifacthttp.NewModule(artifactHandler)
-	conversationService.SetArtifactService(artifactService)
-	docCardRepo := doccardrepo.NewRepo(db)
-	docCardService := appdoccard.NewService(docCardRepo)
-	docCardService.SetCacheInvalidator(conversationService.InvalidateDocCardCache)
-	docCardHandler := doccardhttp.NewHandler(docCardService)
-	docCardModule := doccardhttp.NewModule(docCardHandler)
-	conversationService.SetDocCardReader(docCardService)
 	dynamicPromptRepo := dynamicpromptrepo.NewRepo(db)
 	dynamicPromptService := appdynamicprompt.NewService(dynamicPromptRepo)
 	dynamicPromptService.SetCacheInvalidator(conversationService.InvalidateDynamicPromptCache)
@@ -620,8 +603,6 @@ func NewAppWithOptions(opts Options) (*App, error) {
 		Settings:          settingsModule,
 		UserSettings:      userSettingsModule,
 		PlatformTools:     platformToolsModule,
-		Artifact:          artifactModule,
-		DocCard:           docCardModule,
 		DynamicPrompt:     dynamicPromptModule,
 		Credentials:       credentialModule,
 		User:              userModule,

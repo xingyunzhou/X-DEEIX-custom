@@ -2,17 +2,13 @@ package user
 
 import (
 	"context"
-	"errors"
 	"reflect"
 	"strconv"
 	"testing"
 	"time"
 
-	appartifact "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/artifact"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/models"
-	artifactrepo "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/postgres/artifact"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/schema"
-	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/repository"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
@@ -120,20 +116,6 @@ func TestDeleteAccountHardRemovesNewUserDomainsAndRetainsFinancialAudit(t *testi
 		t.Fatalf("seed agent group attempts: %v", err)
 	}
 
-	artifacts := []model.Artifact{
-		{ArtifactPublicID: "artifact_delete_target", UserID: targetID, Kind: "html", Title: "Target artifact", Code: "<p>target</p>"},
-		{ArtifactPublicID: "artifact_delete_control", UserID: controlID, Kind: "html", Title: "Control artifact", Code: "<p>control</p>"},
-	}
-	if err = db.Create(&artifacts).Error; err != nil {
-		t.Fatalf("seed artifacts: %v", err)
-	}
-	artifactShares := []model.ArtifactShare{
-		{ShareID: "artifact_share_delete_target", ArtifactID: artifacts[0].ID, UserID: targetID, TitleSnapshot: "Target artifact", Status: "active"},
-		{ShareID: "artifact_share_delete_control", ArtifactID: artifacts[1].ID, UserID: controlID, TitleSnapshot: "Control artifact", Status: "active"},
-	}
-	if err = db.Create(&artifactShares).Error; err != nil {
-		t.Fatalf("seed artifact shares: %v", err)
-	}
 	conversationShares := []model.ConversationShare{
 		{ShareID: "conversation_share_delete_target", ConversationID: conversations[0].ID, UserID: targetID, Status: "active"},
 		{ShareID: "conversation_share_delete_control", ConversationID: conversations[1].ID, UserID: controlID, Status: "active"},
@@ -147,12 +129,6 @@ func TestDeleteAccountHardRemovesNewUserDomainsAndRetainsFinancialAudit(t *testi
 		{UserID: controlID, PublicID: "credential_delete_control", Name: "credential-control", SecretEnc: "ciphertext-control"},
 	}).Error; err != nil {
 		t.Fatalf("seed credentials: %v", err)
-	}
-	if err = db.Create(&[]model.DocCard{
-		{CardPublicID: "card_delete_target", UserID: targetID, Title: "Target card"},
-		{CardPublicID: "card_delete_control", UserID: controlID, Title: "Control card"},
-	}).Error; err != nil {
-		t.Fatalf("seed doc cards: %v", err)
 	}
 	if err = db.Create(&[]model.DynamicPrompt{
 		{PublicID: "prompt_delete_target", UserID: targetID, Name: "dynamic-target"},
@@ -234,11 +210,6 @@ func TestDeleteAccountHardRemovesNewUserDomainsAndRetainsFinancialAudit(t *testi
 		}
 	}
 
-	artifactService := appartifact.NewService(artifactrepo.NewRepo(db))
-	if _, err = artifactService.GetPublicShare(context.Background(), artifactShares[0].ShareID); err != nil {
-		t.Fatalf("public artifact share before deletion: %v", err)
-	}
-
 	for _, item := range []interface{}{&roles[0], &groups[0], &steps[0], &attempts[0]} {
 		if err = db.Delete(item).Error; err != nil {
 			t.Fatalf("soft delete %T: %v", item, err)
@@ -262,10 +233,6 @@ func TestDeleteAccountHardRemovesNewUserDomainsAndRetainsFinancialAudit(t *testi
 		t.Fatalf("storage paths = %v, want %v", storagePaths, wantStoragePaths)
 	}
 
-	if _, err = artifactService.GetPublicShare(context.Background(), artifactShares[0].ShareID); !errors.Is(err, repository.ErrNotFound) {
-		t.Fatalf("public artifact share after deletion error = %v, want not found", err)
-	}
-
 	assertUnscopedCount(t, db, &model.User{}, "id = ?", targetID, 0)
 	assertUnscopedCount(t, db, &model.AgentGroup{}, "user_id = ?", targetID, 0)
 	assertUnscopedCount(t, db, &model.AgentGroupRun{}, "user_id = ?", targetID, 0)
@@ -275,11 +242,8 @@ func TestDeleteAccountHardRemovesNewUserDomainsAndRetainsFinancialAudit(t *testi
 	assertUnscopedCount(t, db, &model.ConversationRole{}, "user_id = ?", targetID, 0)
 	assertUnscopedCount(t, db, &model.ConversationRoleMCPTool{}, "role_id = ?", roles[0].ID, 0)
 	assertUnscopedCount(t, db, &model.ConversationRoleSkill{}, "role_id = ?", roles[0].ID, 0)
-	assertUnscopedCount(t, db, &model.Artifact{}, "user_id = ?", targetID, 0)
-	assertUnscopedCount(t, db, &model.ArtifactShare{}, "user_id = ?", targetID, 0)
 	assertUnscopedCount(t, db, &model.ConversationShare{}, "user_id = ?", targetID, 0)
 	assertUnscopedCount(t, db, &model.Credential{}, "user_id = ?", targetID, 0)
-	assertUnscopedCount(t, db, &model.DocCard{}, "user_id = ?", targetID, 0)
 	assertUnscopedCount(t, db, &model.DynamicPrompt{}, "user_id = ?", targetID, 0)
 	assertUnscopedCount(t, db, &model.PromptPreset{}, "owner_user_id = ?", targetID, 0)
 	assertUnscopedCount(t, db, &model.Skill{}, "owner_user_id = ?", targetID, 0)
@@ -293,10 +257,8 @@ func TestDeleteAccountHardRemovesNewUserDomainsAndRetainsFinancialAudit(t *testi
 	assertUnscopedCount(t, db, &model.AgentGroupStepAttempt{}, "step_id = ?", steps[1].ID, 1)
 	assertUnscopedCount(t, db, &model.AgentGroupMember{}, "group_id = ?", groups[1].ID, 1)
 	assertUnscopedCount(t, db, &model.ConversationRole{}, "user_id = ?", controlID, 1)
-	assertUnscopedCount(t, db, &model.ArtifactShare{}, "user_id = ?", controlID, 1)
 	assertUnscopedCount(t, db, &model.ConversationShare{}, "user_id = ?", controlID, 1)
 	assertUnscopedCount(t, db, &model.Credential{}, "user_id = ?", controlID, 1)
-	assertUnscopedCount(t, db, &model.DocCard{}, "user_id = ?", controlID, 1)
 	assertUnscopedCount(t, db, &model.DynamicPrompt{}, "user_id = ?", controlID, 1)
 	assertUnscopedCount(t, db, &model.PromptPreset{}, "owner_user_id = ?", controlID, 1)
 	assertUnscopedCount(t, db, &model.PromptPreset{}, "scope = ?", "builtin", 1)

@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  collectSavedArtifactTraceItems,
   parseRecalledEvidence,
   resolveRecalledEvidenceKind,
 } from "./message-process-trace.ts";
@@ -12,7 +11,6 @@ test("recalled source types map to user-facing evidence kinds", () => {
     ["skill", "skill"],
     ["tool_result", "tool"],
     ["native_tool_result", "tool"],
-    ["doc_card", "card"],
     ["user_memory", "memory"],
     ["semantic_recall", "recall"],
     ["summary", "summary"],
@@ -38,7 +36,6 @@ test("recalled evidence keeps supported sources, trims values, and filters RAG d
           { sourceType: " skill ", sourceID: " skill-1 ", title: " Image skill ", artifactID: 12 },
           { sourceType: "tool", sourceID: "tool-definition", title: "Browser" },
           { sourceType: "tool_result", sourceID: "tool-1", title: "Browser result", artifactID: 13 },
-          { sourceType: "doc_card", sourceID: "card-1", title: "World setting" },
           { sourceType: "user_memory", sourceID: "memory-1", title: "User preference" },
           { sourceType: "semantic_recall", sourceID: "recall-1", title: "Earlier decision" },
           { sourceType: "summary", sourceID: "summary-1", title: "Conversation summary" },
@@ -56,7 +53,6 @@ test("recalled evidence keeps supported sources, trims values, and filters RAG d
     [
       { kind: "skill", sourceID: "skill-1", title: "Image skill", artifactID: 12 },
       { kind: "tool", sourceID: "tool-1", title: "Browser result", artifactID: 13 },
-      { kind: "card", sourceID: "card-1", title: "World setting", artifactID: undefined },
       { kind: "memory", sourceID: "memory-1", title: "User preference", artifactID: undefined },
       { kind: "recall", sourceID: "recall-1", title: "Earlier decision", artifactID: undefined },
       { kind: "summary", sourceID: "summary-1", title: "Conversation summary", artifactID: undefined },
@@ -92,33 +88,4 @@ test("recalled evidence deduplicates aliases after normalization", () => {
       { kind: "tool", artifactID: undefined },
     ],
   );
-});
-
-test("saved artifact tool results move to the assistant body and deduplicate", () => {
-  const artifactCall = {
-    name: "platform_save_artifact",
-    status: "completed",
-    output_detail: JSON.stringify({
-      artifact_id: "artifact-1",
-      title: "Release page",
-      kind: "html",
-      share_url: "/share/artifact?artifact_id=share-1",
-    }),
-  };
-  const payload = JSON.stringify({
-    tool_calls: [
-      artifactCall,
-      { name: "search_artifact", status: "completed", output: JSON.stringify({ artifact_id: "ignored" }) },
-      { name: "web_search", status: "completed", output: JSON.stringify({ title: "Search result" }) },
-    ],
-  });
-
-  assert.deepEqual(collectSavedArtifactTraceItems([payload, payload, "invalid json"]), [
-    {
-      artifactID: "artifact-1",
-      title: "Release page",
-      kind: "html",
-      shareURL: "/share/artifact?artifact_id=share-1",
-    },
-  ]);
 });

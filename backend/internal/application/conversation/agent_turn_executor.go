@@ -315,18 +315,6 @@ func (s *Service) ExecuteAgentTurn(ctx context.Context, input AgentTurnInput) (*
 			}
 		}
 	}
-	docCards := s.getCachedDocCards(ctx, input.UserID)
-	if len(docCards) > 0 {
-		var projectID, roleID uint
-		if conversation.ProjectID != nil {
-			projectID = *conversation.ProjectID
-		}
-		if conversation.RoleID != nil {
-			roleID = *conversation.RoleID
-		}
-		userCtx.DocCards = matchDocCards(input.UserContent, docCards, projectID, roleID, docCardMaxMatched)
-	}
-
 	// 4. Skill：与普通消息同口径（按用户级最大可选数收敛）。
 	skillPrompts, err := s.resolveSkillPrompts(ctx, SendMessageInput{
 		UserID:         input.UserID,

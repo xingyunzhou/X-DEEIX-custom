@@ -494,6 +494,7 @@ function ChatModelMenuItem({
       <button
         ref={buttonRef}
         type="button"
+        title={platformModelName}
         className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-md bg-transparent py-0 pl-2 pr-1 text-left text-[11px] font-medium leading-none text-inherit outline-none"
         onClick={onSelect}
       >
@@ -920,7 +921,7 @@ export function ChatModelPicker({
               ) : selectedModel ? (
                 <ChatModelIdentity model={selectedModel} density="compact" />
               ) : selectedPlatformModelName.trim() ? (
-                <span className="truncate text-[12px] font-medium text-foreground">
+                <span className="truncate text-[12px] font-medium text-foreground" title={selectedPlatformModelName}>
                   {selectedPlatformModelName}
                 </span>
               ) : (
@@ -983,7 +984,10 @@ export function ChatModelPicker({
                   ) : (
                     <span className="text-[11px] font-medium text-foreground">{t("group")}</span>
                   )}
-                  <span className="min-w-0 truncate text-right text-[10px] font-medium text-muted-foreground">
+                  <span
+                    className="min-w-0 truncate text-right text-[10px] font-medium text-muted-foreground"
+                    title={mobileGroup ? mobileGroup.label : selectedGroupLabel}
+                  >
                     {mobileGroup ? mobileGroup.label : selectedGroupLabel}
                   </span>
                 </div>
@@ -1020,6 +1024,7 @@ export function ChatModelPicker({
                             <button
                               type="button"
                               key={group.key}
+                              title={group.label}
                               className={cn(
                                 "flex h-7 w-full items-center justify-between gap-2 rounded-md px-2 py-0 text-left text-[11px] font-medium outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground",
                                 selectedGroup ? "bg-accent text-accent-foreground" : "text-muted-foreground",
@@ -1101,6 +1106,7 @@ export function ChatModelPicker({
                               <button
                                 type="button"
                                 key={group.key}
+                                title={group.label}
                                 ref={(node) => {
                                   if (node) {
                                     desktopGroupItemRefs.current.set(group.key, node);

@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/ports/llm"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/pkg/traceid"
+	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/ports/llm"
 	"go.uber.org/zap"
 )
 
@@ -355,7 +355,7 @@ func platformToolRegistry() map[string]platformToolEntry {
 		"save_memory": {
 			definition: llm.ToolDefinition{
 				Name: "save_memory",
-				Description: "Save or update a stable long-term fact about the user. Never save project, song, task, artifact, conversation, or other temporary work state. " +
+				Description: "Save or update a stable long-term fact about the user. Never save project, song, task, conversation, or other temporary work state. " +
 					"Use the same key to update an existing memory. preference is always injected; capability and experience use relevance recall; identity, activity, and context are read on demand. Default: context. " +
 					"This is a WRITE operation: it may require user approval depending on the user's approval mode.",
 				InputSchema: json.RawMessage(`{
@@ -385,122 +385,6 @@ func platformToolRegistry() map[string]platformToolEntry {
 			kind:        platformToolWrite,
 			handler:     (*Service).platformDeleteMemory,
 			auditAction: "platform_tools.delete_memory",
-		},
-		"save_artifact": {
-			definition: llm.ToolDefinition{
-				Name: "save_artifact",
-				Description: "Save an artifact (user-facing HTML/JS/CSS/text content produced for the user) so the user can revisit or share it later. " +
-					"Pass artifact_id to update an existing artifact. " +
-					"This is a WRITE operation: it may require user approval depending on the user's approval mode.",
-				InputSchema: json.RawMessage(`{
-					"type":"object","properties":{
-						"artifact_id":{"type":"string","description":"Optional artifact id to update (from list_artifacts)"},
-						"title":{"type":"string","description":"Artifact title (max 255 chars)"},
-						"kind":{"type":"string","enum":["html","js","css","text"],"description":"Artifact type (default text)"},
-						"code":{"type":"string","description":"Full artifact content (max 256KB)"}
-					},"required":["title","code"]
-				}`),
-			},
-			kind:        platformToolWrite,
-			handler:     (*Service).platformSaveArtifact,
-			auditAction: "platform_tools.save_artifact",
-		},
-		"list_artifacts": {
-			definition: llm.ToolDefinition{
-				Name: "list_artifacts",
-				Description: "List the user's saved artifacts (id, title, kind, share link if active) " +
-					"to see what has been saved or find an artifact id.",
-				InputSchema: json.RawMessage(`{
-					"type":"object","properties":{
-						"page":{"type":"integer","description":"Page number, starting at 1 (default 1)"},
-						"page_size":{"type":"integer","description":"Page size (default 20, max 50)"}
-					},"required":[]
-				}`),
-			},
-			kind:    platformToolRead,
-			handler: (*Service).platformListArtifacts,
-		},
-		"delete_artifact": {
-			definition: llm.ToolDefinition{
-				Name: "delete_artifact",
-				Description: "Delete one of the user's saved artifacts (also revokes its public share). " +
-					"This is a WRITE operation: it may require user approval depending on the user's approval mode.",
-				InputSchema: json.RawMessage(`{
-					"type":"object","properties":{
-						"artifact_id":{"type":"string","description":"Artifact id from list_artifacts"}
-					},"required":["artifact_id"]
-				}`),
-			},
-			kind:        platformToolWrite,
-			handler:     (*Service).platformDeleteArtifact,
-			auditAction: "platform_tools.delete_artifact",
-		},
-		"share_artifact": {
-			definition: llm.ToolDefinition{
-				Name: "share_artifact",
-				Description: "Create a public share link for one of the user's saved artifacts (anyone with the link can view it). " +
-					"Use when the user wants to share an artifact's HTML preview publicly. " +
-					"This is a WRITE operation: it may require user approval depending on the user's approval mode.",
-				InputSchema: json.RawMessage(`{
-					"type":"object","properties":{
-						"artifact_id":{"type":"string","description":"Artifact id from list_artifacts"}
-					},"required":["artifact_id"]
-				}`),
-			},
-			kind:        platformToolWrite,
-			handler:     (*Service).platformShareArtifact,
-			auditAction: "platform_tools.share_artifact",
-		},
-		"save_doc_card": {
-			definition: llm.ToolDefinition{
-				Name: "save_doc_card",
-				Description: "Save or update a document card (lorebook entry): a doc snippet that is injected into context " +
-					"whenever the user message matches one of its keywords (e.g. world settings, character sheets, rule documents). " +
-					"Pass card_id to update an existing card (from list_doc_cards). " +
-					"This is a WRITE operation: it may require user approval depending on the user's approval mode.",
-				InputSchema: json.RawMessage(`{
-					"type":"object","properties":{
-						"card_id":{"type":"string","description":"Optional card id to update (from list_doc_cards)"},
-						"title":{"type":"string","description":"Card title (max 128 chars)"},
-						"category":{"type":"string","description":"Optional category label (max 64 chars); omit to preserve it when updating"},
-						"project_id":{"type":"integer","minimum":0,"description":"Optional project binding; omit to preserve it when updating, use 0 to clear it"},
-						"role_id":{"type":"integer","minimum":0,"description":"Optional role binding; omit to preserve it when updating, use 0 to clear it"},
-						"content":{"type":"string","description":"Card content injected on keyword match (max 20000 chars)"},
-						"keywords":{"type":"array","items":{"type":"string"},"description":"Trigger keywords (max 20); omit to preserve them when updating"},
-						"enabled":{"type":"boolean","description":"Whether the card is active; omit to preserve it when updating (default true for new cards)"}
-					},"required":["title","content"]
-				}`),
-			},
-			kind:        platformToolWrite,
-			handler:     (*Service).platformSaveDocCard,
-			auditAction: "platform_tools.save_doc_card",
-		},
-		"list_doc_cards": {
-			definition: llm.ToolDefinition{
-				Name: "list_doc_cards",
-				Description: "List the user's document cards (title, content, keywords, enabled, project and role bindings) " +
-					"to see which lorebook entries exist and find a card_id.",
-				InputSchema: json.RawMessage(`{
-					"type":"object","properties":{},"required":[]
-				}`),
-			},
-			kind:    platformToolRead,
-			handler: (*Service).platformListDocCards,
-		},
-		"delete_doc_card": {
-			definition: llm.ToolDefinition{
-				Name: "delete_doc_card",
-				Description: "Delete one of the user's document cards by card_id. " +
-					"This is a WRITE operation: it may require user approval depending on the user's approval mode.",
-				InputSchema: json.RawMessage(`{
-					"type":"object","properties":{
-						"card_id":{"type":"string","description":"Card id from list_doc_cards"}
-					},"required":["card_id"]
-				}`),
-			},
-			kind:        platformToolWrite,
-			handler:     (*Service).platformDeleteDocCard,
-			auditAction: "platform_tools.delete_doc_card",
 		},
 		"execute_js": {
 			definition: llm.ToolDefinition{
@@ -1289,17 +1173,15 @@ func platformToolGuidancePrompt() string {
 - read_file / read_skill_file / read_conversation / list_memories / list_knowledge_bases / list_knowledge_base_contents are read-only; write_file, knowledge-base content writes, update_skill, save_memory, delete_memory, execute_js and execute_skill_script modify or execute code and may be held for user approval — if a write returns pending_approval, tell the user it is waiting for their confirmation.
 - Never fabricate file_id / skill_id / conversation_id; obtain them from the list_* tools first.
 - Do not expose raw tool output or internal fields unless the user asks.
-- Memories: use save_memory only for stable facts about the user. Never save project, song, task, artifact, conversation, or other temporary work state. Before saving, call list_memories and update the existing entry with the same meaning instead of creating duplicates.
+- Memories: use save_memory only for stable facts about the user. Never save project, song, task, conversation, or other temporary work state. Before saving, call list_memories and update the existing entry with the same meaning instead of creating duplicates.
 - Memory categories: "preference" is injected into every message (use sparingly); "capability" and "experience" are recalled by relevance; "identity", "activity", and "context" must be read explicitly with list_memories when relevant. When the user asks to forget or change something remembered, use delete_memory / save_memory accordingly.
 - Knowledge bases: built-in knowledge bases are read-only. Use list_knowledge_base_contents then read_knowledge_base_content to read documents, including built-in documents; metadata is not their content. Follow next_offset while has_more is true. Only create, update, or delete content in a personal knowledge base; read the original content before replacing it and never guess IDs.
 - JS execution: use execute_js to compute values on demand (random numbers, math, data transforms). The sandbox has no filesystem/network/process access; print results with console.log and rely on the returned stdout/result. For a script bundled in a skill, use execute_skill_script with the path from list_skills.
 - Credentials: the user may save named credentials (SSH connections, API keys). Call credential_list to see them (descriptions only). When a command/parameter needs a secret, reference it with the placeholder {{credential: name}} (e.g. sshpass -p '{{credential: vpsssh}}') — it is expanded to the real value at execution time and never appears in the conversation record, trace, or share snapshots. Never output secret values in your replies; if the user needs the raw value, point them to Settings → Credentials.
-- Secret references: during credential_create or credential_update, the runtime may replace a newly supplied secret with {{secret_ref:...}}. Treat that opaque reference as the exact original secret for the current run and pass it unchanged in the value field. Do not reveal, rewrite, parse, or use it outside credential_create/credential_update.
-- Artifacts: when you produce a polished user-facing HTML/JS piece, offer save_artifact so the user can keep and share it; use list_artifacts to find saved items and share_artifact to create a public link when the user asks to share.`)
+- Secret references: during credential_create or credential_update, the runtime may replace a newly supplied secret with {{secret_ref:...}}. Treat that opaque reference as the exact original secret for the current run and pass it unchanged in the value field. Do not reveal, rewrite, parse, or use it outside credential_create/credential_update.`)
 }
 
 // traceIDFromContext 提取链路 trace id（缺失时返回空串）。
 func traceIDFromContext(ctx context.Context) string {
 	return traceid.FromContext(ctx)
 }
-

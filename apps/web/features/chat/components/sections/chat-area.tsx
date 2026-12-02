@@ -32,7 +32,6 @@ import type { ProjectChange } from "@/features/chat/components/sections/chat-pro
 import { ChatResponseOutlineRail } from "@/features/chat/components/sections/chat-response-outline-rail";
 import { ChatScreenshotSelectionBar } from "@/features/chat/components/sections/chat-screenshot-selection-bar";
 import { useChatMessageFeedback } from "@/features/chat/hooks/use-chat-message-feedback";
-import type { OpenCodeArtifactInput } from "@/features/chat/model/chat-artifacts";
 import { areChatAreaMessagesRenderEqual } from "@/features/chat/model/chat-message-render";
 import { MAX_SCREENSHOT_MESSAGES } from "@/features/chat/model/conversation-screenshot";
 import type { ChatModelOption } from "@/features/chat/types/chat-runtime";
@@ -193,7 +192,6 @@ type ChatAreaProps = {
   attachmentContentLoader?: FileContentLoader;
   onEditImageAttachment?: (attachment: MessageAttachment, sourceModelName?: string) => void;
   onExtendVideoAttachment?: (attachment: MessageAttachment, sourceModelName?: string) => void;
-  onOpenCodeArtifact?: (message: ChatAreaMessage, artifact: OpenCodeArtifactInput) => void;
   onOpenProjectChange?: (change: ProjectChange) => void;
   onCycleMessageBranch: (parentPublicID: string | null, direction: "previous" | "next") => void;
   onPlatformToolApprovalResolved?: () => void;
@@ -218,7 +216,6 @@ type ChatAreaProps = {
   showProcessTrace?: boolean;
   billingDisplayCurrency?: BillingDisplayCurrency;
   billingDisplayUsdToCnyRate?: number | null;
-  splitRightInset?: boolean;
   contentWidthClassName?: string;
   onScreenshotFull?: () => void;
   onScreenshotLatest?: () => void;
@@ -370,7 +367,6 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   onCycleMessageBranch,
   onPlatformToolApprovalResolved,
   onReactAssistantMessage,
-  onOpenCodeArtifact,
   onOpenProjectChange,
   markdownRender,
   showModelInfo,
@@ -406,7 +402,6 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   onCycleMessageBranch: (parentPublicID: string | null, direction: "previous" | "next") => void;
   onPlatformToolApprovalResolved?: () => void;
   onReactAssistantMessage: (publicID: string, reaction: AssistantReaction) => void;
-  onOpenCodeArtifact?: (message: ChatAreaMessage, artifact: OpenCodeArtifactInput) => void;
   onOpenProjectChange?: (change: ProjectChange) => void;
   markdownRender: boolean;
   showModelInfo: boolean;
@@ -439,15 +434,6 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   });
   const isUser = item.role === "user";
   const isAssistant = item.role === "assistant";
-  const artifactActions = React.useMemo(
-    () =>
-      isAssistant && onOpenCodeArtifact
-        ? {
-            onOpenCodeArtifact: (artifact: OpenCodeArtifactInput) => onOpenCodeArtifact(item, artifact),
-          }
-        : undefined,
-    [isAssistant, item, onOpenCodeArtifact],
-  );
   const sourceSupportsVideoExtension = React.useMemo(
     () =>
       Boolean(
@@ -509,7 +495,6 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
         onExtendVideoAttachment={
           sourceSupportsVideoExtension ? onExtendVideoAttachment : undefined
         }
-        artifactActions={artifactActions}
         onOpenProjectChange={onOpenProjectChange}
         markdownRender={markdownRender}
         showModelInfo={showModelInfo}
@@ -562,7 +547,6 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   previous.onEditImageAttachment === next.onEditImageAttachment &&
   previous.onExtendVideoAttachment === next.onExtendVideoAttachment &&
   previous.onPlatformToolApprovalResolved === next.onPlatformToolApprovalResolved &&
-  previous.onOpenCodeArtifact === next.onOpenCodeArtifact &&
   previous.onOpenProjectChange === next.onOpenProjectChange &&
   areChatAreaMessagesRenderEqual(previous.item, next.item)
 ));
@@ -592,7 +576,6 @@ export function ChatArea({
   agentGroup = null,
   onEditImageAttachment,
   onExtendVideoAttachment,
-  onOpenCodeArtifact,
   onOpenProjectChange,
   onCycleMessageBranch,
   onPlatformToolApprovalResolved,
@@ -617,7 +600,6 @@ export function ChatArea({
   showProcessTrace = true,
   billingDisplayCurrency = "USD",
   billingDisplayUsdToCnyRate = null,
-  splitRightInset = false,
   contentWidthClassName = "max-w-[1080px]",
   onScreenshotFull,
   onScreenshotLatest,
@@ -696,7 +678,7 @@ export function ChatArea({
 
   return (
     <>
-      <div className={cn("px-3 py-2.5 md:pl-0", splitRightInset ? "md:pr-4" : "md:pr-0")}>
+      <div className="px-3 py-2.5 md:pr-0 md:pl-0">
         <div className="relative flex w-full items-center justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-1">
             <ChatLabel
@@ -844,7 +826,6 @@ export function ChatArea({
                           : undefined
                       }
                       onReactAssistantMessage={stableOnReactAssistantMessage}
-                      onOpenCodeArtifact={onOpenCodeArtifact}
                       onOpenProjectChange={onOpenProjectChange}
                       markdownRender={markdownRender}
                       showModelInfo={showModelInfo}
@@ -942,7 +923,7 @@ export function ChatArea({
             <ChatMessagePositionRail messages={messages} boundaryRef={messageViewportBoundaryRef} />
             <ChatResponseOutlineRail
               boundaryRef={messageViewportBoundaryRef}
-              disabled={selectionMode || splitRightInset}
+              disabled={selectionMode}
             />
           </MessageScroller>
         </MessageScrollerProvider>

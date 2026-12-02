@@ -1,6 +1,5 @@
 "use client";
 
-import { Boxes, ExternalLink, Eye } from "lucide-react";
 import * as React from "react";
 import { ChevronDown } from "@/components/animate-ui/icons/chevron-down";
 import {
@@ -15,14 +14,9 @@ import {
   type ProcessTraceLabels,
   useProcessTraceLabels,
 } from "@/features/chat/hooks/use-process-trace-labels";
-import {
-  resolveSavedArtifactTraceItem,
-  type SavedArtifactTraceItem,
-  type TraceDisplayEvent,
-} from "@/features/chat/model/message-process-trace";
+import type { TraceDisplayEvent } from "@/features/chat/model/message-process-trace";
 import type { ChatTraceBlock } from "@/features/chat/types/messages";
 import { cn } from "@/lib/utils";
-import { ArtifactPreviewDialog } from "@/shared/components/artifact-preview-dialog";
 import { useAutoScrollFollow } from "@/shared/hooks/use-scroll-follow";
 
 type ToolTraceCall = {
@@ -226,73 +220,6 @@ function resolveNativeToolKind(call: ToolTraceCall): NativeToolKind {
   if (value.includes("image_generation")) return "image_generation";
   if (value.includes("shell")) return "shell";
   return "generic";
-}
-
-function SavedArtifactCard({
-  artifact,
-  labels,
-}: {
-  artifact: SavedArtifactTraceItem;
-  labels: ProcessTraceLabels;
-}) {
-  const [previewOpen, setPreviewOpen] = React.useState(false);
-  return (
-    <>
-      <div className="flex items-center gap-2 rounded-lg border border-border/60 bg-muted/20 px-2.5 py-2">
-        <Boxes className="size-4 shrink-0 text-primary/80" strokeWidth={1.6} />
-        <span className="min-w-0 flex-1 truncate text-[12px] font-medium text-foreground/88" title={artifact.title}>
-          {artifact.title}
-        </span>
-        <span className="shrink-0 rounded-sm bg-foreground/8 px-1.5 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
-          {artifact.kind}
-        </span>
-        {artifact.shareURL ? (
-          <a
-            href={artifact.shareURL}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10"
-          >
-            <ExternalLink className="size-3.5" strokeWidth={1.8} />
-            {labels.tool.detail.openShare}
-          </a>
-        ) : null}
-        <button
-          type="button"
-          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10"
-          onClick={() => setPreviewOpen(true)}
-        >
-          <Eye className="size-3.5" strokeWidth={1.8} />
-          {labels.tool.detail.viewArtifact}
-        </button>
-      </div>
-      <ArtifactPreviewDialog
-        open={previewOpen}
-        onOpenChange={setPreviewOpen}
-        artifactId={artifact.artifactID}
-        title={artifact.title}
-        shareUrl={artifact.shareURL ?? null}
-      />
-    </>
-  );
-}
-
-export function MessageSavedArtifactCards({
-  artifacts,
-  className,
-}: {
-  artifacts: SavedArtifactTraceItem[];
-  className?: string;
-}) {
-  const labels = useProcessTraceLabels();
-  if (artifacts.length === 0) return null;
-  return (
-    <div className={cn("space-y-2", className)}>
-      {artifacts.map((artifact) => (
-        <SavedArtifactCard key={artifact.artifactID} artifact={artifact} labels={labels} />
-      ))}
-    </div>
-  );
 }
 
 function toolStatusLabel(status: string | undefined, labels: ProcessTraceLabels): string {
@@ -679,7 +606,7 @@ function ToolTraceStructuredContent({
     const code = toolInputText(call, ["code", "input"]);
     const language = firstStringFromRecord(input, ["language"]);
     const logs = collectToolStrings(output, ["logs", "stdout", "stderr", "text", "output"]).join("\n\n");
-    const artifactURLs = collectToolStrings(output, urlKeys);
+    const sourceURLs = collectToolStrings(output, urlKeys);
     return (
       <div className={cn("space-y-2 text-muted-foreground/84", failed && "text-destructive/80")}>
         <div>{statusText}</div>
@@ -695,13 +622,13 @@ function ToolTraceStructuredContent({
             <ToolPre failed={failed}>{logs}</ToolPre>
           </div>
         ) : null}
-        {artifactURLs.length > 0 ? (
+        {sourceURLs.length > 0 ? (
           <div>
             <ToolMiniLabel>{labels.tool.detail.resultFile}</ToolMiniLabel>
-            <ToolSourceLinks urls={artifactURLs} labels={labels} />
+            <ToolSourceLinks urls={sourceURLs} labels={labels} />
           </div>
         ) : null}
-        {!code && !logs && artifactURLs.length === 0 && rawDetail ? (
+        {!code && !logs && sourceURLs.length === 0 && rawDetail ? (
           <ToolDetailText failed={failed} open={open} canExpand={canExpand} labels={labels} onToggle={onToggle}>
             {rawDetail}
           </ToolDetailText>
@@ -761,12 +688,6 @@ function ToolTraceStructuredContent({
         ) : null}
       </div>
     );
-  }
-
-  // 制品卡片在 assistant 正文渲染；轨迹只保留工具执行状态。
-  const savedArtifact = resolveSavedArtifactTraceItem(call);
-  if (savedArtifact) {
-    return <div className="text-muted-foreground/84">{statusText}</div>;
   }
 
   // 通用工具（MCP / 沙箱 / mm-plugins）：内联展示多模态产物（图片/音频）+ 原始结果。

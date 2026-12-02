@@ -1,6 +1,6 @@
 "use client";
 
-import { CornerUpLeft, Download, Eye, Maximize2, WandSparkles } from "lucide-react";
+import { CornerUpLeft, Download, Maximize2, WandSparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 
@@ -11,10 +11,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { CopyActionButton } from "@/shared/components/copy-action";
 import { MediaActionBar, MediaActionButton } from "@/shared/components/media-action-bar";
-import {
-  type ArtifactPreviewKind,
-  resolveArtifactPreviewKind,
-} from "@/shared/lib/artifact-preview";
 import {
   downloadMarkdownImageSource,
   loadProtectedMarkdownImageBlobURL,
@@ -67,14 +63,6 @@ export type MarkdownImageActions = {
   onEditImage?: (src: string) => void;
 };
 
-export type MarkdownArtifactActions = {
-  onOpenCodeArtifact: (artifact: {
-    code: string;
-    language: string;
-    kind: ArtifactPreviewKind;
-  }) => void;
-};
-
 type MarkdownParagraphProps = React.HTMLAttributes<HTMLParagraphElement> & {
   children?: React.ReactNode;
   node?: unknown;
@@ -102,7 +90,6 @@ type MarkdownHeadingProps = React.HTMLAttributes<HTMLHeadingElement> & {
 const StreamdownLinkContext = React.createContext(false);
 const FootnoteBackrefGroupContext = React.createContext(false);
 export const MarkdownImageActionsContext = React.createContext<MarkdownImageActions | null>(null);
-export const MarkdownArtifactActionsContext = React.createContext<MarkdownArtifactActions | null>(null);
 
 function resolveLinkKind(href: string): ResolvedLinkKind {
   if (href.startsWith("#")) {
@@ -332,90 +319,6 @@ function isMermaidLanguage(language: string): boolean {
   return language === "mermaid" || language === "mmd";
 }
 
-function CodeBlockActionButton({
-  label,
-  children,
-  onClick,
-}: {
-  label: string;
-  children: React.ReactNode;
-  onClick: () => void;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          aria-label={label}
-          className={CODE_BLOCK_ACTION_BUTTON_CLASSNAME}
-          onClick={onClick}
-        >
-          {children}
-        </button>
-      </TooltipTrigger>
-      <TooltipContent side="top">{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-function CodeBlockActions({
-  code,
-  language,
-  previewable,
-}: {
-  code: string;
-  language: string;
-  previewable: boolean;
-}) {
-  const commonActions = useTranslations("common.actions");
-  const commonErrors = useTranslations("common.errors");
-  const artifactCopy = useTranslations("chat.markdown.artifact");
-  const artifactActions = React.useContext(MarkdownArtifactActionsContext);
-  const artifactKind = React.useMemo(() => resolveArtifactPreviewKind(language, code), [code, language]);
-  const copyCode = code.replace(/\n$/, "");
-
-  const handleOpenArtifact = React.useCallback(() => {
-    if (!artifactActions || !artifactKind) {
-      return;
-    }
-    artifactActions.onOpenCodeArtifact({ code, language, kind: artifactKind });
-  }, [artifactActions, artifactKind, code, language]);
-
-  const canOpenArtifact = Boolean(previewable && artifactActions && artifactKind && code.trim());
-
-  return (
-    <div className="pointer-events-none absolute right-0 top-0 z-20 flex h-8 items-center justify-end">
-      <div
-        className="pointer-events-auto flex shrink-0 items-center gap-2"
-        data-streamdown="code-block-actions"
-      >
-        {canOpenArtifact ? (
-          <CodeBlockActionButton label={artifactCopy("openPreview")} onClick={handleOpenArtifact}>
-            <Eye className="size-3" strokeWidth={2.25} />
-          </CodeBlockActionButton>
-        ) : null}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <CopyActionButton
-              key={`${language}:${code}`}
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className={CODE_BLOCK_ACTION_BUTTON_CLASSNAME}
-              value={copyCode}
-              messages={{ copied: commonActions("copied"), failed: commonErrors("copyFailed") }}
-              copyIcon={<StreamdownCopyIcon className="size-3" />}
-              copiedIcon={<StreamdownCheckIcon className="size-3" />}
-              aria-label={commonActions("copy")}
-            />
-          </TooltipTrigger>
-          <TooltipContent side="top">{commonActions("copy")}</TooltipContent>
-        </Tooltip>
-      </div>
-    </div>
-  );
-}
-
 function ExternalLinkSafetyDialog({ isOpen, onClose, onConfirm, url }: ExternalLinkSafetyDialogProps) {
   const t = useTranslations("chat.markdown.externalLink");
   const common = useTranslations("common.actions");
@@ -498,7 +401,6 @@ export function MarkdownCodePre({ children, node: _node, "data-markdown-source-l
   const codeContent = childElement ? getCodeTextFromChild(childElement) : "";
   const language = childElement ? getCodeLanguage(childElement.props.className) : "";
   const mermaid = isMermaidLanguage(language);
-  const artifactPreviewable = Boolean(resolveArtifactPreviewKind(language, codeContent));
 
   if (!childElement) {
     return children;
@@ -516,7 +418,7 @@ export function MarkdownCodePre({ children, node: _node, "data-markdown-source-l
 
   return (
     <div className="relative w-full" data-markdown-source-line={sourceLine}>
-      {!mermaid ? <CodeBlockActions code={codeContent} language={language} previewable={artifactPreviewable} /> : null}
+      {!mermaid ? <CodeBlockActions code={codeContent} language={language} /> : null}
       {codeBlock}
     </div>
   );
