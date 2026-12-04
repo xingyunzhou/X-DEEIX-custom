@@ -32,6 +32,7 @@ import {
   deleteMySkill,
   getSkillPackageFile,
   getVisibleSkill,
+  importMySkillFromGitHub,
   importMySkillPackage,
   listMySkills,
   listVisibleSkills,
@@ -62,7 +63,7 @@ export type SkillsSectionHandle = {
 
 type SkillForm = SkillFormValue;
 type SkillListItem = SkillDTO | SkillSummaryDTO;
-type SkillCreateMode = "text" | "package";
+type SkillCreateMode = "text" | "package" | "github";
 
 function skillKey(item: SkillListItem): string {
   return `${item.scope}-${item.id}`;
@@ -209,6 +210,8 @@ export const SkillsSection = React.forwardRef<SkillsSectionHandle, { query: stri
   const [packagePreview, setPackagePreview] = React.useState<SkillPackagePreview | null>(null);
   const [packagePreviewing, setPackagePreviewing] = React.useState(false);
   const [packageImporting, setPackageImporting] = React.useState(false);
+  const [githubURL, setGithubURL] = React.useState("");
+  const [githubImporting, setGithubImporting] = React.useState(false);
   const packagePreviewSeqRef = React.useRef(0);
   const [viewTarget, setViewTarget] = React.useState<SkillDTO | null>(null);
   const [deleteTarget, setDeleteTarget] = React.useState<SkillDTO | null>(null);
@@ -250,6 +253,8 @@ export const SkillsSection = React.forwardRef<SkillsSectionHandle, { query: stri
     setPackageSkill(null);
     setPackageFile(null);
     setPackagePreview(null);
+    setGithubURL("");
+    setGithubImporting(false);
     setDialogOpen(true);
   }, []);
 
@@ -265,10 +270,12 @@ export const SkillsSection = React.forwardRef<SkillsSectionHandle, { query: stri
           setPackageSkill(item);
           setPackageFile(null);
           setPackagePreview(null);
+          setGithubURL("");
         } else {
           setForm(skillFormFromDTO(item));
           setCreateMode("text");
           setPackageSkill(null);
+          setGithubURL("");
         }
         setDialogOpen(true);
       }
@@ -405,6 +412,26 @@ export const SkillsSection = React.forwardRef<SkillsSectionHandle, { query: stri
     }
   }, [packageFile, packageSkill, resolveErrorMessage, t]);
 
+  const importGitHubSkill = React.useCallback(async () => {
+    const url = githubURL.trim();
+    if (!url || githubImporting) {
+      return;
+    }
+    setGithubImporting(true);
+    try {
+      const token = await resolveAccessToken();
+      if (!token) return;
+      const data = await importMySkillFromGitHub(token, url);
+      setItems((current) => orderSkills([...current, data.skill]));
+      toast.success(t("skillGitHubImported"));
+      setDialogOpen(false);
+    } catch (error) {
+      toast.error(t("skillGitHubImportFailed"), { description: resolveErrorMessage(error) });
+    } finally {
+      setGithubImporting(false);
+    }
+  }, [githubImporting, githubURL, resolveErrorMessage, t]);
+
   return (
     <div className="mt-6 flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="min-h-0 flex-1 overflow-hidden">
@@ -436,7 +463,7 @@ export const SkillsSection = React.forwardRef<SkillsSectionHandle, { query: stri
         )}
       </div>
 
-      <Dialog open={dialogOpen} onOpenChange={(open) => !saving && !packageImporting && setDialogOpen(open)}>
+      <Dialog open={dialogOpen} onOpenChange={(open) => !saving && !packageImporting && !githubImporting && setDialogOpen(open)}>
         <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[560px]">
           <DialogHeightTransition contentClassName="max-h-[min(86vh,760px)]">
             <DialogHeader className="shrink-0 px-5 pb-3 pt-5">
@@ -449,6 +476,7 @@ export const SkillsSection = React.forwardRef<SkillsSectionHandle, { query: stri
                   <TabsList className="w-full">
                     <TabsTrigger value="text">{t("skillCreateModeText")}</TabsTrigger>
                     <TabsTrigger value="package">{t("skillCreateModePackage")}</TabsTrigger>
+                    <TabsTrigger value="github">{t("skillCreateModeGitHub")}</TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -477,6 +505,32 @@ export const SkillsSection = React.forwardRef<SkillsSectionHandle, { query: stri
                     previewing={packagePreviewing}
                     reimport={packageSkill !== null}
                   />
+                </>
+              ) : createMode === "github" ? (
+                <>
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-muted-foreground">{t("skillGitHubURL")}</p>
+                    <Input
+                      value={githubURL}
+                      placeholder="https://github.com/owner/repo"
+                      disabled={githubImporting}
+                      onChange={(event) => setGithubURL(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          void importGitHubSkill();
+                        }
+                      }}
+                    />
+                    <p className="text-[11px] leading-5 text-muted-foreground">{t("skillGitHubHint")}</p>
+                  </div>
+                  <Button
+                    className="w-full"
+                    disabled={githubImporting || !githubURL.trim()}
+                    onClick={() => void importGitHubSkill()}
+                  >
+                    {githubImporting ? t("skillGitHubImporting") : t("skillGitHubImport")}
+                  </Button>
                 </>
               ) : (
                 <>
@@ -531,7 +585,7 @@ export const SkillsSection = React.forwardRef<SkillsSectionHandle, { query: stri
                   </Button>
                 </>
               ) : (
-                <Button variant="ghost" disabled={packageImporting} onClick={() => setDialogOpen(false)}>
+                <Button variant="ghost" disabled={packageImporting || githubImporting} onClick={() => setDialogOpen(false)}>
                   {t("cancel")}
                 </Button>
               )}

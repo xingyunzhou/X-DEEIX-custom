@@ -123,7 +123,8 @@ func ParsePackage(data []byte) (*PackagePreview, map[string][]byte, error) {
 		return nil, nil, ErrInvalidPackage
 	}
 	if runeCount(preview.Description) > maxSkillDescriptionLength {
-		return nil, nil, ErrInvalidPackage
+		// GitHub 上的标准 SKILL.md 常带较长 description；入库列上限较窄，截断而不是拒绝整个包。
+		preview.Description = string([]rune(preview.Description)[:maxSkillDescriptionLength])
 	}
 
 	contents := make(map[string][]byte, len(entries))

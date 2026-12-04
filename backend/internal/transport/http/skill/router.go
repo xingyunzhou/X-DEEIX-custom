@@ -9,6 +9,7 @@ func (m *Module) RegisterRoutes(authRequired *gin.RouterGroup) {
 	authRequired.POST("/skills/mine", m.Handler.CreateMySkill)
 	authRequired.POST("/skills/mine/import/preview", m.Handler.PreviewMySkillPackage)
 	authRequired.POST("/skills/mine/import", m.Handler.ImportMySkillPackage)
+	authRequired.POST("/skills/mine/import/github", m.Handler.ImportMySkillFromGitHub)
 	authRequired.POST("/skills/mine/:id/package", m.Handler.ReplaceMySkillPackage)
 	authRequired.PATCH("/skills/mine/:id", m.Handler.PatchMySkill)
 	authRequired.DELETE("/skills/mine/:id", m.Handler.DeleteMySkill)

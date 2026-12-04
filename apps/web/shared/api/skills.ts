@@ -164,6 +164,14 @@ export async function importMySkillPackage(accessToken: string, file: File): Pro
   );
 }
 
+export async function importMySkillFromGitHub(accessToken: string, url: string): Promise<SkillData> {
+  return authedRequest<SkillData>(
+    "/api/v1/skills/mine/import/github",
+    { method: "POST", accessToken, body: { url } },
+    true,
+  );
+}
+
 export async function replaceMySkillPackage(accessToken: string, id: number, file: File): Promise<SkillData> {
   return authedRequest<SkillData>(
     `/api/v1/skills/mine/${pathParam(id)}/package`,
