@@ -74,6 +74,7 @@ import { ChatKnowledgeBases } from "@/features/chat/components/sections/chat-kno
 import { ChatMCP } from "@/features/chat/components/sections/chat-mcp";
 import { ChatModelConfig } from "@/features/chat/components/sections/chat-model-config";
 import { ChatModelPicker } from "@/features/chat/components/sections/chat-model-picker";
+import { ChatQuickPrompts } from "@/features/chat/components/sections/chat-quick-prompts";
 import { ChatMentionMenuPortal } from "@/features/chat/components/shared/chat-mention-menu";
 import {
   type ChatMentionMenuKind,
@@ -658,6 +659,7 @@ function ChatInputComponent({
   const modelOptionPolicyDisabled = modelOptionPolicy?.mode?.trim() === "disabled";
   const showMCPToolsButton = (availableTools.length > 0 || toolsErrorMsg !== "") && !isMediaMode;
   const showHTMLVisualPromptButton = !isMediaMode;
+  const showQuickPromptsButton = !isMediaMode;
   const hasComposerAttachments = attachments.length > 0 || uploadingAttachments.length > 0;
   const sortableFileIDs = React.useMemo(
     () => attachments.map((item) => item.fileID),
@@ -1391,6 +1393,14 @@ function ChatInputComponent({
                     {tComposer("htmlVisualPrompt")}
                   </TooltipContent>
                 </Tooltip>
+              ) : null}
+
+              {showQuickPromptsButton ? (
+                <ChatQuickPrompts
+                  draft={draft}
+                  disabled={loading || uploading}
+                  onDraftChange={onDraftChange}
+                />
               ) : null}
 
               {hasDraftText ? (

@@ -36,6 +36,7 @@ type OptionSelectProps<TOption extends OptionSelectOption> = {
   disabled?: boolean;
   fallbackValue?: string;
   placeholder?: string;
+  searchable?: boolean;
   searchPlaceholder?: string;
   emptyText?: string;
   align?: "start" | "center" | "end";
@@ -58,6 +59,7 @@ export function OptionSelect<TOption extends OptionSelectOption>({
   disabled,
   fallbackValue,
   placeholder,
+  searchable = true,
   searchPlaceholder,
   emptyText,
   align,
@@ -148,8 +150,12 @@ export function OptionSelect<TOption extends OptionSelectOption>({
         }
       />
       <ComboboxContent align={contentAlign} className={contentClassName} portalContainer={portalContainer}>
-        <ComboboxInput placeholder={resolvedSearchPlaceholder} showTrigger={false} showClear={false} disabled={disabled} />
-        <ComboboxEmpty>{resolvedEmptyText}</ComboboxEmpty>
+        {searchable ? (
+          <>
+            <ComboboxInput placeholder={resolvedSearchPlaceholder} showTrigger={false} showClear={false} disabled={disabled} />
+            <ComboboxEmpty>{resolvedEmptyText}</ComboboxEmpty>
+          </>
+        ) : null}
         <ComboboxList>
           {(item: TOption) => (
             <ComboboxItem
