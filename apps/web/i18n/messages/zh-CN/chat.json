@@ -473,7 +473,6 @@
     "sessionExpired": "登录状态已失效，请重新登录。",
     "retryLater": "请稍后重试。",
     "upstreamChannelFailed": "渠道「{name}」请求失败",
-    "retryAnotherChannel": "换渠道重试",
     "inspectUpstreamChannel": "检查该渠道",
     "streamResponseParseFailed": "上游返回 HTTP {statusCode}，但流式响应格式与当前协议不兼容。",
     "jsonMustBeObject": "JSON 必须是对象",

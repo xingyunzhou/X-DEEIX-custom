@@ -473,7 +473,6 @@
     "sessionExpired": "Your session has expired. Please sign in again.",
     "retryLater": "Please try again later.",
     "upstreamChannelFailed": "Channel \"{name}\" failed",
-    "retryAnotherChannel": "Retry with another channel",
     "inspectUpstreamChannel": "Inspect channel",
     "streamResponseParseFailed": "The upstream returned HTTP {statusCode}, but the stream format is incompatible with the selected protocol.",
     "jsonMustBeObject": "JSON must be an object",

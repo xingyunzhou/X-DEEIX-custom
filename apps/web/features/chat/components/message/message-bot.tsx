@@ -580,11 +580,6 @@ export function ChatMessageBot({
         <ChatInlineAlertCard
           alert={item.inlineAlert}
           className={hasStreamdownContent ? "my-4" : "mb-4"}
-          onRetryAnotherChannel={!readOnly && item.inlineAlert.details?.upstreamID
-            ? () => {
-                void onRetryAssistantMessage(item, { excludeUpstreamID: item.inlineAlert?.details?.upstreamID });
-              }
-            : undefined}
         />
       ) : null}
 
@@ -638,11 +633,9 @@ export function ChatMessageBot({
 export function ChatInlineAlertCard({
   alert,
   className,
-  onRetryAnotherChannel,
 }: {
   alert: ChatInlineAlert;
   className?: string;
-  onRetryAnotherChannel?: () => void;
 }) {
   const t = useTranslations("chat.composer");
   const user = useOptionalAuthSession()?.user;
@@ -693,27 +686,16 @@ export function ChatInlineAlertCard({
           <ChevronDown className={cn("mt-0.5 size-4 shrink-0 text-destructive/70 transition-transform", detailsOpen && "rotate-180")} />
         ) : null}
       </button>
-      {onRetryAnotherChannel || showUpstreamLink ? (
+      {showUpstreamLink ? (
         <div className="col-start-2 mt-1 flex flex-wrap items-center gap-3 text-xs">
-          {onRetryAnotherChannel ? (
-            <button
-              type="button"
-              className="font-medium text-destructive/85 underline-offset-2 outline-none transition-colors hover:text-destructive hover:underline focus-visible:underline"
-              onClick={onRetryAnotherChannel}
-            >
-              {t("retryAnotherChannel")}
-            </button>
-          ) : null}
-          {showUpstreamLink ? (
-            <a
-              href={`/admin/upstreams?upstream_id=${upstreamID}`}
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-destructive/85 underline-offset-2 outline-none transition-colors hover:text-destructive hover:underline focus-visible:underline"
-            >
-              {t("inspectUpstreamChannel")} →
-            </a>
-          ) : null}
+          <a
+            href={`/admin/upstreams?upstream_id=${upstreamID}`}
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-destructive/85 underline-offset-2 outline-none transition-colors hover:text-destructive hover:underline focus-visible:underline"
+          >
+            {t("inspectUpstreamChannel")} →
+          </a>
         </div>
       ) : null}
       {hasDetails ? (

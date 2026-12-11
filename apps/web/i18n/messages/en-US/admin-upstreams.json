@@ -118,6 +118,7 @@
   },
   "sheet": {
     "createTitle": "Create upstream",
+    "removeUpstream": "Remove upstream",
     "editTitle": "Edit upstream",
     "name": "Name",
     "namePlaceholder": "Upstream name",

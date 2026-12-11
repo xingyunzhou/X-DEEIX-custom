@@ -261,6 +261,10 @@ export function AdminUpstreamsPage() {
               setAutoSyncOnOpenUpstreamID(item.id);
             }
           }}
+          onDelete={(item) => {
+            upstreams.closeSheet();
+            upstreams.handleDelete(item);
+          }}
         />
       ) : null}
 

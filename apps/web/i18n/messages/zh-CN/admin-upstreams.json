@@ -118,6 +118,7 @@
   },
   "sheet": {
     "createTitle": "新建上游",
+    "removeUpstream": "移除上游",
     "editTitle": "编辑上游",
     "name": "名称",
     "namePlaceholder": "上游名称",

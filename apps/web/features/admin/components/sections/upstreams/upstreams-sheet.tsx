@@ -330,6 +330,7 @@ type UpstreamSheetProps = {
   target: AdminLLMUpstreamView | null;
   onSuccess: (item: AdminLLMUpstreamView) => void;
   onManageModels?: (item: AdminLLMUpstreamView, options?: { autoSyncModels?: boolean }) => void;
+  onDelete?: (item: AdminLLMUpstreamView) => void;
 };
 
 type FormState = {
@@ -400,6 +401,7 @@ export function UpstreamSheet({
   target,
   onSuccess,
   onManageModels,
+  onDelete,
 }: UpstreamSheetProps) {
   const t = useTranslations("adminUpstreams");
   const commonT = useTranslations("common");
@@ -1017,6 +1019,21 @@ export function UpstreamSheet({
           </div>
 
           <SheetFooter className="flex flex-row justify-end px-4 py-3 gap-2">
+            {mode === "edit" && target && onDelete ? (
+              <Button
+                type="button"
+                variant="ghost"
+                className="mr-auto text-destructive hover:bg-destructive/10 hover:text-destructive"
+                disabled={pending}
+                onClick={() => {
+                  onOpenChange(false);
+                  onDelete(target);
+                }}
+              >
+                <Trash2 className="size-3.5" strokeWidth={1.8} />
+                {t("sheet.removeUpstream")}
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="ghost"
