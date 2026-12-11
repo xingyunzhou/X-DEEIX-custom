@@ -23,6 +23,8 @@ export type SubmitChatMessageInput = {
   parentMessagePublicID?: string | null;
   sourceMessagePublicID?: string | null;
   branchReason?: "default" | "retry" | "edit";
+  /** 换渠道重试时跳过刚失败的渠道。 */
+  excludeUpstreamID?: number;
   queuedSubmission?: QueuedChatSubmission;
 };
 
