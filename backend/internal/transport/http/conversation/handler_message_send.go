@@ -120,6 +120,7 @@ func (h *Handler) parseSendMessageInput(c *gin.Context) (appconversation.SendMes
 		ParentMessagePublicID:   req.ParentMessagePublicID,
 		SourceMessagePublicID:   req.SourceMessagePublicID,
 		BranchReason:            req.BranchReason,
+		ExcludeUpstreamID:       req.ExcludeUpstreamID,
 	}
 
 	return input, conversation, &req, nil

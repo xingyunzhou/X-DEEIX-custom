@@ -174,7 +174,7 @@ type ChatAreaProps = {
   messageContentRef: React.RefObject<HTMLDivElement | null>;
   onScroll: (event: React.UIEvent<HTMLDivElement>) => void;
   onRetryUserMessage: (message: ChatAreaMessage) => Promise<void> | void;
-  onRetryAssistantMessage: (message: ChatAreaMessage) => Promise<void> | void;
+  onRetryAssistantMessage: (message: ChatAreaMessage, options?: { excludeUpstreamID?: number }) => Promise<void> | void;
   onContinueAssistantMessage?: (message: ChatAreaMessage) => Promise<void> | void;
   onEditAssistantMessage: (message: ChatAreaMessage, content: string) => Promise<boolean> | boolean;
   onEditUserMessage: (message: ChatAreaMessage, content: string, mode: UserMessageEditMode) => Promise<boolean> | boolean;
@@ -385,7 +385,7 @@ const ChatMessageRow = React.memo(function ChatMessageRow({
   busy: boolean;
   reaction: AssistantReaction;
   onRetryUserMessage: (message: ChatAreaMessage) => Promise<void> | void;
-  onRetryAssistantMessage: (message: ChatAreaMessage) => Promise<void> | void;
+  onRetryAssistantMessage: (message: ChatAreaMessage, options?: { excludeUpstreamID?: number }) => Promise<void> | void;
   onContinueAssistantMessage?: (message: ChatAreaMessage) => Promise<void> | void;
   onEditAssistantMessage: (message: ChatAreaMessage, content: string) => Promise<boolean> | boolean;
   onEditUserMessage: (message: ChatAreaMessage, content: string, mode: UserMessageEditMode) => Promise<boolean> | boolean;

@@ -187,15 +187,16 @@ type ResolvedRoute struct {
 
 // ResolveRouteInput 路由解析输入。
 type ResolveRouteInput struct {
-	PlatformModelName string
-	ModelScope        string
-	UserModelID       uint
-	TaskType          string
-	Scope             string
-	UserID            uint
-	ConversationID    uint
-	RequestID         string
-	ExcludedRouteIDs  []uint
+	PlatformModelName   string
+	ModelScope          string
+	UserModelID         uint
+	TaskType            string
+	Scope               string
+	UserID              uint
+	ConversationID      uint
+	RequestID           string
+	ExcludedRouteIDs    []uint
+	ExcludedUpstreamIDs []uint
 }
 
 type routeCandidate struct {

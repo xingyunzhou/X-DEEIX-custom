@@ -201,7 +201,11 @@ export type BatchSetConversationProjectResult = BatchSetConversationProjectRespo
 
 export type ConversationOptions = Record<string, unknown>;
 
-export type UpstreamDebugInfo = ModelProbeDebugResponse;
+export type UpstreamDebugInfo = ModelProbeDebugResponse & {
+  /** 失败渠道 ID / 名称（后端错误快照附带，用于错误卡片直达渠道设置）。 */
+  upstreamID?: number;
+  upstreamName?: string;
+};
 
 export type RenameConversationRequest = ContractRenameConversationRequest;
 
@@ -289,6 +293,8 @@ export type SendMessageRequest = Omit<ContractSendMessageRequest, "options"> & {
   userModelID?: number;
   // 普通会话的交互式组件勾选（后端 SendMessageRequest.UIComponentIDs 已补齐）。
   uiComponentIDs?: number[];
+  /** 换渠道重试：跳过本次失败的渠道。 */
+  excludeUpstreamID?: number;
   options?: ConversationOptions;
 };
 

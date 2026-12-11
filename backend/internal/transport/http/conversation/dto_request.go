@@ -162,10 +162,12 @@ type SendMessageRequest struct {
 	KnowledgeBaseIDs        []string               `json:"knowledgeBaseIDs,omitempty" binding:"max=8,dive,required,max=32"`
 	HTMLVisualPromptEnabled bool                   `json:"htmlVisualPrompt,omitempty"`
 	// UIComponentIDs 是本次会话勾选的交互式组件；后端据此注入组件目录提示词，不可见的 ID 被忽略。
-	UIComponentIDs        []uint  `json:"uiComponentIDs,omitempty" binding:"max=32"`
-	ParentMessagePublicID string  `json:"parentMessagePublicID,omitempty" binding:"omitempty,max=32"`
-	SourceMessagePublicID string  `json:"sourceMessagePublicID,omitempty" binding:"omitempty,max=32"`
-	BranchReason          string  `json:"branchReason,omitempty" binding:"omitempty,oneof=default retry edit"`
+	UIComponentIDs        []uint `json:"uiComponentIDs,omitempty" binding:"max=32"`
+	ParentMessagePublicID string `json:"parentMessagePublicID,omitempty" binding:"omitempty,max=32"`
+	SourceMessagePublicID string `json:"sourceMessagePublicID,omitempty" binding:"omitempty,max=32"`
+	BranchReason          string `json:"branchReason,omitempty" binding:"omitempty,oneof=default retry edit"`
+	// ExcludeUpstreamID 用于「换渠道重试」：跳过本次失败的渠道，优先选择其他可用路由。
+	ExcludeUpstreamID uint `json:"excludeUpstreamID,omitempty"`
 }
 
 // MediaImageRequest 图片生成/编辑请求。

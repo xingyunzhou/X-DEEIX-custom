@@ -78,6 +78,7 @@ export function useChatRunStream({
       parentMessagePublicID,
       sourceMessagePublicID,
       branchReason,
+      excludeUpstreamID,
       assistantOnlyBranch,
       signal,
     }: {
@@ -98,6 +99,7 @@ export function useChatRunStream({
       parentMessagePublicID: string | null;
       sourceMessagePublicID: string | null;
       branchReason: "default" | "retry" | "edit";
+      excludeUpstreamID?: number;
       assistantOnlyBranch: boolean;
       signal: AbortSignal;
     }): Promise<SendMessageResult> => {
@@ -254,6 +256,7 @@ export function useChatRunStream({
           knowledgeBaseIDs: selectedKnowledgeBaseIDs,
           htmlVisualPrompt: htmlVisualPromptEnabled || undefined,
           uiComponentIDs: uiComponentIDs.length > 0 ? uiComponentIDs : undefined,
+          excludeUpstreamID: excludeUpstreamID || undefined,
         };
         completed = await streamConversationMessage(token, conversationID, chatPayload, streamOptions);
       } else if (submitTask === "video_generation") {

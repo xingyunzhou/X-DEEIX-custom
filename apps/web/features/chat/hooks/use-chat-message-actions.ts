@@ -73,7 +73,7 @@ export function useChatMessageActions({
   );
 
   const onRetryAssistantMessage = React.useCallback(
-    async (message: ChatAreaMessage) => {
+    async (message: ChatAreaMessage, options?: { excludeUpstreamID?: number }) => {
       const parentUser = combinedMessages.find(
         (item) => item.publicID === message.parentPublicID && item.role === "user",
       );
@@ -94,6 +94,7 @@ export function useChatMessageActions({
         parentMessagePublicID: parentUserPublicID,
         sourceMessagePublicID: assistantSourceMessagePublicID,
         branchReason: "retry",
+        excludeUpstreamID: options?.excludeUpstreamID,
       });
     },
     [combinedMessages, submitMessage, t],

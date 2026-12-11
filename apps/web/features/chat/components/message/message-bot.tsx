@@ -50,6 +50,7 @@ import { useLocalizedErrorMessage } from "@/i18n/use-localized-error";
 import { cn } from "@/lib/utils";
 import { type FileContentResult, fetchFileContent } from "@/shared/api/file";
 import { resolveAccessToken } from "@/shared/auth/resolve-access-token";
+import { useOptionalAuthSession } from "@/shared/auth/auth-session-context";
 import type { FileContentLoader, PreviewDialogFile } from "@/shared/components/file-preview/preview-dialog";
 import { registerSignedMarkdownImageURL } from "@/shared/lib/markdown-image-source";
 import { PreviewMedia } from "@/shared/components/file-preview/preview-media";
@@ -181,7 +182,7 @@ type ChatMessageBotProps = {
   item: ChatAreaMessage;
   busy?: boolean;
   reaction: AssistantReaction;
-  onRetryAssistantMessage: (message: ChatAreaMessage) => Promise<void> | void;
+  onRetryAssistantMessage: (message: ChatAreaMessage, options?: { excludeUpstreamID?: number }) => Promise<void> | void;
   onContinueAssistantMessage?: (message: ChatAreaMessage) => Promise<void> | void;
   onEditAssistantMessage: (message: ChatAreaMessage, content: string) => Promise<boolean> | boolean;
   onForkMessage?: (message: ChatAreaMessage) => Promise<void> | void;
@@ -576,7 +577,15 @@ export function ChatMessageBot({
       })}
 
       {item.inlineAlert ? (
-        <ChatInlineAlertCard alert={item.inlineAlert} className={hasStreamdownContent ? "my-4" : "mb-4"} />
+        <ChatInlineAlertCard
+          alert={item.inlineAlert}
+          className={hasStreamdownContent ? "my-4" : "mb-4"}
+          onRetryAnotherChannel={!readOnly && item.inlineAlert.details?.upstreamID
+            ? () => {
+                void onRetryAssistantMessage(item, { excludeUpstreamID: item.inlineAlert?.details?.upstreamID });
+              }
+            : undefined}
+        />
       ) : null}
 
       {visibleAttachments.length > 0 ? (
@@ -629,11 +638,14 @@ export function ChatMessageBot({
 export function ChatInlineAlertCard({
   alert,
   className,
+  onRetryAnotherChannel,
 }: {
   alert: ChatInlineAlert;
   className?: string;
+  onRetryAnotherChannel?: () => void;
 }) {
   const t = useTranslations("chat.composer");
+  const user = useOptionalAuthSession()?.user;
   const details = alert.details;
   const message = alert.message.trim();
   const summary = summarizeUpstreamError(message, details, t("retryLater"));
@@ -642,9 +654,17 @@ export function ChatInlineAlertCard({
   const hasSuccessfulStreamDebug =
     Boolean(summary.statusCode && summary.statusCode >= 200 && summary.statusCode < 300) &&
     isUpstreamStreamingDebugBody(details?.response?.body || message);
+  const upstreamName = details?.upstreamName?.trim() || "";
+  const upstreamID = Number(details?.upstreamID) || 0;
+  const isAdmin = user?.role === "admin" || user?.role === "superadmin";
+  const showUpstreamLink = isAdmin && upstreamID > 0;
   const summaryText = hasSuccessfulStreamDebug
     ? t("streamResponseParseFailed", { statusCode: summary.statusCode ?? 200 })
-    : [summary.statusCode ? `HTTP ${summary.statusCode}` : "", summary.reason].filter(Boolean).join(", ");
+    : [
+        summary.statusCode ? `HTTP ${summary.statusCode}` : "",
+        upstreamName ? t("upstreamChannelFailed", { name: upstreamName }) : "",
+        summary.reason,
+      ].filter(Boolean).join(" · ");
   return (
     <Alert className={cn("min-w-0 max-w-full overflow-hidden", className)} variant="destructive">
       <CircleAlert className="size-4" />
@@ -673,6 +693,29 @@ export function ChatInlineAlertCard({
           <ChevronDown className={cn("mt-0.5 size-4 shrink-0 text-destructive/70 transition-transform", detailsOpen && "rotate-180")} />
         ) : null}
       </button>
+      {onRetryAnotherChannel || showUpstreamLink ? (
+        <div className="col-start-2 mt-1 flex flex-wrap items-center gap-3 text-xs">
+          {onRetryAnotherChannel ? (
+            <button
+              type="button"
+              className="font-medium text-destructive/85 underline-offset-2 outline-none transition-colors hover:text-destructive hover:underline focus-visible:underline"
+              onClick={onRetryAnotherChannel}
+            >
+              {t("retryAnotherChannel")}
+            </button>
+          ) : null}
+          {showUpstreamLink ? (
+            <a
+              href={`/admin/upstreams?upstream_id=${upstreamID}`}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-destructive/85 underline-offset-2 outline-none transition-colors hover:text-destructive hover:underline focus-visible:underline"
+            >
+              {t("inspectUpstreamChannel")} →
+            </a>
+          ) : null}
+        </div>
+      ) : null}
       {hasDetails ? (
         <AlertDescription className="w-full min-w-0 max-w-full justify-self-stretch justify-items-stretch break-words [overflow-wrap:anywhere]">
           <UpstreamExchangeDetails details={details} open={detailsOpen} onOpenChange={setDetailsOpen} />

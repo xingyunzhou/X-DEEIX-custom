@@ -287,6 +287,7 @@ export function useChatMessageSubmit({
       parentMessagePublicID,
       sourceMessagePublicID,
       branchReason,
+      excludeUpstreamID,
       queuedSubmission,
     }: {
       content: string;
@@ -295,6 +296,7 @@ export function useChatMessageSubmit({
       parentMessagePublicID?: string | null;
       sourceMessagePublicID?: string | null;
       branchReason?: "default" | "retry" | "edit";
+      excludeUpstreamID?: number;
       queuedSubmission?: QueuedChatSubmission;
     }) => {
       const planResult = planChatSubmission({
@@ -553,6 +555,7 @@ export function useChatMessageSubmit({
           parentMessagePublicID: resolvedParentPublicID,
           sourceMessagePublicID: plan.resolvedSourcePublicID,
           branchReason: plan.branchReason,
+          excludeUpstreamID,
           assistantOnlyBranch,
           signal: streamAbortController.signal,
         });

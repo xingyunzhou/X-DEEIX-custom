@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 
 import { TablePagination, TableToolbar } from "@/components/ui/table-tools";
+import { listAdminLLMUpstreams } from "@/features/admin/api";
 import type { AdminLLMStatus } from "@/features/admin/api/llm.types";
 import { AdminBulkConfirmDialog } from "@/features/admin/components/bulk-confirm-dialog";
 import { useAdminCircuitBreaker } from "@/features/admin/hooks/use-admin-circuit-breaker";
@@ -24,6 +25,7 @@ import {
   useAdminUpstreams,
 } from "@/features/admin/hooks/use-admin-upstreams";
 import { COMPATIBLE_OPTIONS } from "@/features/admin/utils/llm-display";
+import { resolveAccessToken } from "@/shared/auth/resolve-access-token";
 import { AdminCircuitBreakerControl } from "../shared/admin-circuit-breaker-control";
 import {
   BulkDeleteUpstreamsDialog,
@@ -77,9 +79,34 @@ export function AdminUpstreamsPage() {
   const t = useTranslations("adminUpstreams");
   const upstreams = useAdminUpstreams();
   const circuitBreaker = useAdminCircuitBreaker();
+  const focusedUpstreamRef = React.useRef(0);
   const [syncOnOpenUpstreamID, setSyncOnOpenUpstreamID] = React.useState<number | null>(null);
   const [autoSyncOnOpenUpstreamID, setAutoSyncOnOpenUpstreamID] = React.useState<number | null>(null);
   const [statusConfirmOpen, setStatusConfirmOpen] = React.useState(false);
+
+  // 错误卡片「检查该渠道」深链：加载目标渠道并直接打开编辑弹层。
+  React.useEffect(() => {
+    const focusUpstreamID = Number(new URLSearchParams(window.location.search).get("upstream_id")) || 0;
+    if (!focusUpstreamID || focusedUpstreamRef.current === focusUpstreamID) {
+      return;
+    }
+    focusedUpstreamRef.current = focusUpstreamID;
+    void (async () => {
+      try {
+        const token = await resolveAccessToken();
+        if (!token) return;
+        const result = await listAdminLLMUpstreams(token, { page: 1, pageSize: 100, sort: "id_desc" });
+        const target = result.results.find((item) => item.id === focusUpstreamID);
+        if (target) {
+          upstreams.handleEdit(target);
+        }
+      } catch {
+        // 深链失败时保持普通渠道列表，不打断页面。
+      } finally {
+        window.history.replaceState(null, "", "/admin/upstreams");
+      }
+    })();
+  }, [upstreams]);
 
   return (
     <div className="space-y-3 pb-10">

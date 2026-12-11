@@ -361,8 +361,11 @@ func RequestWasAccepted(err error) bool {
 // UpstreamDebugSnapshot 记录上游请求与响应的调试快照。
 // 对外返回前必须先经过 application 层脱敏，避免泄漏源站、密钥或上游响应头。
 type UpstreamDebugSnapshot struct {
-	Request  UpstreamDebugRequest  `json:"request"`
-	Response UpstreamDebugResponse `json:"response"`
+	// UpstreamID/UpstreamName 指向本次失败的渠道（用于前端错误卡片直达渠道设置）。
+	UpstreamID   uint                  `json:"upstreamID,omitempty"`
+	UpstreamName string                `json:"upstreamName,omitempty"`
+	Request      UpstreamDebugRequest  `json:"request"`
+	Response     UpstreamDebugResponse `json:"response"`
 }
 
 // UpstreamDebugRequest 表示上游请求侧的调试信息。

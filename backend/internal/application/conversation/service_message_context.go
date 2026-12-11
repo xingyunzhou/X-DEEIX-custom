@@ -288,6 +288,28 @@ func isMessageGenerationCanceledError(err error) bool {
 	return errors.Is(err, ErrMessageGenerationCanceled)
 }
 
+// attachUpstreamRouteToError 把最终失败的渠道信息写入上游调试快照，
+// 供前端错误卡片展示渠道名并直达渠道设置。
+func attachUpstreamRouteToError(err error, route *appchannel.ResolvedRoute) error {
+	if err == nil || route == nil {
+		return err
+	}
+	var upstreamErr *llm.UpstreamError
+	if !errors.As(err, &upstreamErr) || upstreamErr == nil {
+		return err
+	}
+	if upstreamErr.Debug == nil {
+		upstreamErr.Debug = &llm.UpstreamDebugSnapshot{}
+	}
+	if upstreamErr.Debug.UpstreamID == 0 {
+		upstreamErr.Debug.UpstreamID = route.UpstreamID
+	}
+	if strings.TrimSpace(upstreamErr.Debug.UpstreamName) == "" {
+		upstreamErr.Debug.UpstreamName = strings.TrimSpace(route.UpstreamName)
+	}
+	return err
+}
+
 func messageErrorDebug(err error) *llm.UpstreamDebugSnapshot {
 	if err == nil {
 		return nil
@@ -312,6 +334,8 @@ func sanitizeUpstreamDebugSnapshot(debug *llm.UpstreamDebugSnapshot) *llm.Upstre
 		requestRedactedParts++
 	}
 	return &llm.UpstreamDebugSnapshot{
+		UpstreamID:   debug.UpstreamID,
+		UpstreamName: debug.UpstreamName,
 		Request: llm.UpstreamDebugRequest{
 			Method:        debug.Request.Method,
 			Path:          debug.Request.Path,

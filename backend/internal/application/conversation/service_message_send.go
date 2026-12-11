@@ -14,10 +14,10 @@ import (
 	apprag "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/rag"
 	model "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/conversation"
 	domainmemory "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/memory"
-	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/ports/llm"
 	platformtracing "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/observability/tracing"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/pkg/textutil"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/pkg/traceid"
+	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/ports/llm"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -295,6 +295,7 @@ func (s *Service) sendMessageInternal(
 	runState.bind(&userMessage, &assistantMessage, &traceRecorder, &result, ctx)
 	defer func() {
 		if retErr != nil {
+			retErr = attachUpstreamRouteToError(retErr, resolvedRoute)
 			retainedOutput := false
 			if errors.Is(retErr, ErrMessageGenerationCanceled) || llm.RequestWasAccepted(retErr) {
 				if usage, ok := s.recoverOpenAIResponsesBackgroundUsage(ctx, responsesBackgroundRouteConfig, responsesBackgroundRecovery); ok {
@@ -402,14 +403,15 @@ func (s *Service) sendMessageInternal(
 	}
 
 	routeResolveInput := channel.ResolveRouteInput{
-		PlatformModelName: conversation.Model,
-		ModelScope:        input.ModelScope,
-		UserModelID:       input.UserModelID,
-		TaskType:          channel.TaskTypeChat,
-		Scope:             channel.RouteScopeUser,
-		UserID:            input.UserID,
-		ConversationID:    input.ConversationID,
-		RequestID:         strings.TrimSpace(input.RequestID),
+		PlatformModelName:   conversation.Model,
+		ModelScope:          input.ModelScope,
+		UserModelID:         input.UserModelID,
+		TaskType:            channel.TaskTypeChat,
+		Scope:               channel.RouteScopeUser,
+		UserID:              input.UserID,
+		ConversationID:      input.ConversationID,
+		RequestID:           strings.TrimSpace(input.RequestID),
+		ExcludedUpstreamIDs: []uint{input.ExcludeUpstreamID},
 	}
 	route, err := s.routeResolver.ResolveRoute(ctx, routeResolveInput)
 	if err != nil {
@@ -2223,4 +2225,3 @@ func messageKnowledgeSourcesFromRAGChunks(chunks []model.RAGChunk) []model.Messa
 	}
 	return sources
 }
-

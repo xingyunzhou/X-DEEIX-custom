@@ -351,7 +351,9 @@ type SendMessageInput struct {
 	ParentMessagePublicID string
 	SourceMessagePublicID string
 	BranchReason          string
-	Cancelable              bool
+	// ExcludeUpstreamID 用于手动换渠道重试，跳过上次失败的渠道。
+	ExcludeUpstreamID uint
+	Cancelable        bool
 	// OnEvent 用于向调用方推送中间事件（如 rag_search），流式场景使用。
 	OnEvent func(eventType string, payload map[string]interface{}) error
 }
@@ -818,4 +820,3 @@ func (s *Service) logPlatformApprovalPersistenceFailure(record *platformWriteApp
 		zap.Error(err),
 	)
 }
-

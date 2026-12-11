@@ -147,9 +147,13 @@ func (s *Service) resolveRouteReferences(ctx context.Context, input ResolveRoute
 	}
 
 	excludedRouteIDs := makeRouteIDSet(input.ExcludedRouteIDs)
+	excludedUpstreamIDs := makeRouteIDSet(input.ExcludedUpstreamIDs)
 	available := make([]repository.ChannelUpstreamRouteRow, 0, len(rows))
 	for _, row := range rows {
 		if _, excluded := excludedRouteIDs[row.RouteID]; excluded {
+			continue
+		}
+		if _, excluded := excludedUpstreamIDs[row.UpstreamID]; excluded {
 			continue
 		}
 		if !IsRouteAllowedForTask(input.TaskType, row.ModelKindsJSON, row.Protocol) {
