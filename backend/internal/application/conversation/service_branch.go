@@ -27,12 +27,13 @@ const (
 var errContextAncestorSafetyLimit = errors.New("context ancestor safety limit exceeded")
 
 type messageBranchState struct {
-	ExistingMessages []model.Message
-	ParentMessageID  *uint
-	ParentPublicID   string
-	SourceMessageID  *uint
-	SourcePublicID   string
-	ReuseUserMessage *model.Message
+	ExistingMessages      []model.Message
+	ParentMessageID       *uint
+	ParentPublicID        string
+	SourceMessageID       *uint
+	SourcePublicID        string
+	ReuseUserMessage      *model.Message
+	ReuseAssistantMessage *model.Message
 }
 
 func (s *Service) resolveMessageBranch(
@@ -150,6 +151,9 @@ func (s *Service) resolveMessageBranch(
 		if sourceMessage.Role == "assistant" {
 			userMessage := *parentMessage
 			state.ReuseUserMessage = &userMessage
+			// 助手消息重试就地重新生成，避免新建分支把后续消息从当前分支隐藏。
+			assistantMessage := *sourceMessage
+			state.ReuseAssistantMessage = &assistantMessage
 		}
 	}
 	return state, nil

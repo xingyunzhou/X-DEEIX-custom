@@ -62,16 +62,23 @@ export function useChatMessageActions({
         toast.error(t("retryReplyFailed"), { description: t("continueReplyUnavailable") });
         return;
       }
+      // 若该用户消息已有助手回复，则就地重试该助手消息，保留后续消息不被分支隐藏。
+      const childAssistant = combinedMessages.find(
+        (item) => item.role === "assistant" && item.parentPublicID === message.publicID,
+      );
+      const childAssistantPublicID = childAssistant
+        ? resolvePersistedPublicID(childAssistant.publicID)
+        : "";
       await submitMessage({
         content: message.content.trim(),
         currentAttachments: toPendingAttachments(message),
         resetComposer: false,
-        parentMessagePublicID: message.parentPublicID,
-        sourceMessagePublicID,
+        parentMessagePublicID: childAssistantPublicID ? sourceMessagePublicID : message.parentPublicID,
+        sourceMessagePublicID: childAssistantPublicID || sourceMessagePublicID,
         branchReason: "retry",
       });
     },
-    [submitMessage, t],
+    [combinedMessages, submitMessage, t],
   );
 
   const onRetryAssistantMessage = React.useCallback(
