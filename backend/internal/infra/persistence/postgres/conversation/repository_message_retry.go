@@ -4,7 +4,7 @@ import (
 	"context"
 
 	domainconversation "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/conversation"
-	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/models"
+	model "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/persistence/models"
 	"gorm.io/gorm"
 )
 
@@ -15,19 +15,19 @@ func (r *Repo) ResetAssistantMessageForRetry(ctx context.Context, item *domainco
 		return gorm.ErrRecordNotFound
 	}
 	return translateError(r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Where("message_id = ?", item.ID).Delete(&models.ChatRunEvent{}).Error; err != nil {
+		if err := tx.Where("message_id = ?", item.ID).Delete(&model.ChatRunEvent{}).Error; err != nil {
 			return err
 		}
-		if err := tx.Where("message_id = ?", item.ID).Delete(&models.ChatContextRecord{}).Error; err != nil {
+		if err := tx.Where("message_id = ?", item.ID).Delete(&model.ChatContextRecord{}).Error; err != nil {
 			return err
 		}
-		if err := tx.Where("message_id = ?", item.ID).Delete(&models.MessageChunk{}).Error; err != nil {
+		if err := tx.Where("message_id = ?", item.ID).Delete(&model.MessageChunk{}).Error; err != nil {
 			return err
 		}
-		if err := tx.Where("message_id = ?", item.ID).Delete(&models.Attachment{}).Error; err != nil {
+		if err := tx.Where("message_id = ?", item.ID).Delete(&model.Attachment{}).Error; err != nil {
 			return err
 		}
-		result := tx.Model(&models.Message{}).
+		result := tx.Model(&model.Message{}).
 			Where("id = ? AND user_id = ? AND role = ?", item.ID, item.UserID, "assistant").
 			Updates(map[string]interface{}{
 				"run_id":                     item.RunID,
