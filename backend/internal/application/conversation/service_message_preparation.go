@@ -119,42 +119,6 @@ func (s *Service) createMessagePair(
 		Attachments:      "[]",
 	}
 
-	if preparation.branchState.ReuseAssistantMessage != nil {
-		reusedUser := preparation.branchState.ReuseUserMessage
-		if reusedUser == nil {
-			return nil, ErrInvalidMessageBranch
-		}
-		reusedAssistant := *preparation.branchState.ReuseAssistantMessage
-		reusedAssistant.RunID = runID
-		reusedAssistant.BranchReason = preparation.normalizedBranchReason
-		reusedAssistant.Status = assistantStatus
-		reusedAssistant.ErrorCode = messageErrorCode
-		reusedAssistant.ErrorMessage = messageErrorMessage
-		reusedAssistant.Content = ""
-		reusedAssistant.ReasoningContent = ""
-		reusedAssistant.TokenUsage = 0
-		reusedAssistant.InputTokens = 0
-		reusedAssistant.OutputTokens = 0
-		reusedAssistant.CacheReadTokens = 0
-		reusedAssistant.CacheWriteTokens = 0
-		reusedAssistant.ReasoningTokens = 0
-		reusedAssistant.LatencyMS = 0
-		reusedAssistant.BilledNanousd = 0
-		reusedAssistant.BilledCurrency = "USD"
-		reusedAssistant.PricingSnapshot = ""
-		reusedAssistant.KnowledgeSources = nil
-		reusedAssistant.ModerationEventID = ""
-		reusedAssistant.ModerationCategoriesJSON = "[]"
-		reusedAssistant.Attachments = "[]"
-		reusedAssistant.SourceMessageID = preparation.branchState.SourceMessageID
-		if err := s.repo.ResetAssistantMessageForRetry(ctx, &reusedAssistant); err != nil {
-			return nil, mapMessageWriteError(err)
-		}
-		reusedAssistant.ParentPublicID = reusedUser.PublicID
-		reusedAssistant.SourcePublicID = preparation.branchState.SourcePublicID
-		return &messagePair{user: reusedUser, assistant: &reusedAssistant}, nil
-	}
-
 	if preparation.reuseUserMessage {
 		reused := *preparation.branchState.ReuseUserMessage
 		userMessage := &reused
