@@ -103,14 +103,35 @@ func (s *Service) maybeGenerateConversationMetadataAsync(ctx context.Context, co
 	background.Go(s.logger, "conversation_metadata_generation", func() {
 		asyncCtx, cancel := background.WithTimeout(ctx, conversationMetadataGenerationTimeout)
 		defer cancel()
+
+		metadataUserMsg := userMsg
+		retryFallbackTitle := false
+		if !shouldAutoReplaceConversationTitle(conversation.Title) && conversationLabelsEligibleForAutoGeneration(conversation) {
+			// 自动生成失败过的会话会停在“首条消息前 16 字”的回退标题上；
+			// 此时若标签仍为空，允许后续消息重试标题，避免永久卡在回退标题。
+			if messages, err := s.repo.ListAllMessages(asyncCtx, conversation.ID); err == nil {
+				if first, ok := firstTitleableConversationUserMessage(messages); ok {
+					fallback := conversationTitleFromFirstUserMessage(first.Content)
+					if fallback != "" && strings.EqualFold(strings.TrimSpace(conversation.Title), fallback) {
+						retryFallbackTitle = true
+						metadataUserMsg = first
+					}
+				}
+			}
+		}
+
 		plan := s.resolveConversationMetadataGenerationPlan(asyncCtx, conversation)
+		if retryFallbackTitle && s.autoGenerateConversationTitleEnabled(asyncCtx, conversation.UserID) {
+			plan.replaceTitle = true
+			plan.generateTitle = true
+		}
 		if !plan.shouldRun() {
 			return
 		}
 
-		s.persistConversationFallbackTitle(asyncCtx, conversation, userMsg)
+		s.persistConversationFallbackTitle(asyncCtx, conversation, metadataUserMsg)
 
-		if _, err := s.generateConversationMetadata(asyncCtx, conversation, userMsg, plan); err != nil && s.logger != nil {
+		if _, err := s.generateConversationMetadata(asyncCtx, conversation, metadataUserMsg, plan); err != nil && s.logger != nil {
 			if errors.Is(err, ErrInvalidConversationTitle) {
 				s.logger.Info("conversation_metadata_skipped",
 					zap.Uint("conversation_id", conversation.ID),
@@ -186,7 +207,7 @@ func (s *Service) generateConversationMetadata(
 			if title != "" {
 				updated, err = s.repo.UpdateConversationMetadata(ctx, conversation.ID, repository.ConversationMetadataPatch{
 					Title:             title,
-					ReplaceableTitles: []string{fallbackTitle},
+					ReplaceableTitles: []string{fallbackTitle, conversation.Title},
 				})
 				if err != nil {
 					titleErr = fmt.Errorf("update conversation title metadata: %w", err)
@@ -604,7 +625,24 @@ func (s *Service) callConversationMetadataLLM(ctx context.Context, input convers
 			continue
 		}
 		out, generateErr := s.llmClient.Generate(ctx, routeConfig, generateInput)
-		if generateErr != nil {
+		if generateErr != nil || out == nil {
+			// 部分上游（例如只实现流式的 OpenAI 兼容中转）会拒绝非流式请求，
+			// 标题/标签这类内部文本任务退回流式调用，复用与主对话一致的链路。
+			streamOut, streamErr := s.llmClient.GenerateStream(ctx, routeConfig, generateInput, func(llm.GenerateStreamEvent) error {
+				return nil
+			})
+			if streamErr == nil && streamOut != nil {
+				out = streamOut
+				generateErr = nil
+			} else if streamErr != nil {
+				if generateErr != nil {
+					generateErr = errors.Join(generateErr, fmt.Errorf("metadata llm stream generate: %w", streamErr))
+				} else {
+					generateErr = fmt.Errorf("metadata llm stream generate: %w", streamErr)
+				}
+			}
+		}
+		if generateErr != nil || out == nil {
 			releaseErr := s.releaseBasicServiceUsageAuthorization(ctx, authorization)
 			lastErr = fmt.Errorf("metadata llm generate: %w", generateErr)
 			if releaseErr != nil {

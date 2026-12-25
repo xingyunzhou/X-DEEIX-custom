@@ -8,6 +8,7 @@ import (
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/channel"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/config"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/ports/llm"
+	"go.uber.org/zap"
 )
 
 const textTaskFollowModel = "follow"
@@ -49,10 +50,18 @@ func (s *Service) resolveTextTaskRouteCandidates(ctx context.Context, input text
 			ConversationID:    input.ConversationID,
 			RequestID:         strings.TrimSpace(input.RequestID),
 		})
-		if err != nil {
-			return nil, fmt.Errorf("text task route resolve: %w", err)
+		if err == nil {
+			return []*channel.ResolvedRoute{route}, nil
 		}
-		return []*channel.ResolvedRoute{route}, nil
+		// 管理员配置的任务模型可能已被删除/停用；不要让标题与标签静默失效，
+		// 回退到当前会话模型或系统默认聊天路由。
+		if s.logger != nil {
+			s.logger.Warn("text_task_configured_model_unavailable",
+				zap.String("configured_model", value),
+				zap.String("conversation_model", strings.TrimSpace(input.ConversationModel)),
+				zap.Error(err),
+			)
+		}
 	}
 
 	routes := make([]*channel.ResolvedRoute, 0, 2)
@@ -139,6 +148,9 @@ func buildTextTaskGenerateInput(route *channel.ResolvedRoute, cfg config.Config,
 	}
 	input := llm.GenerateInput{
 		Messages: normalizeTextTaskSystemMessages(route, messages),
+		// 标题、标签、压缩等内部文本任务不参与工具调用，
+		// 避免模型默认工具或文本编码工具调用（如 DeepSeek DSML）污染结果。
+		DisableTools: true,
 		Options: filterModelOptions(nil, route.Protocol, modelOptionPolicyConfig{
 			Mode:                  cfg.ModelOptionPolicyMode,
 			AllowedPathsJSON:      cfg.ModelOptionAllowedPaths,
