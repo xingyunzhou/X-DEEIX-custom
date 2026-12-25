@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/application/channel"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/pkg/textutil"
 
 	domainbilling "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/billing"
@@ -17,6 +18,7 @@ import (
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/repository"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/shared/background"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/shared/tokenestimate"
+	"github.com/google/uuid"
 	"go.uber.org/zap"
 )
 
@@ -77,12 +79,14 @@ type conversationMetadataLLMResult struct {
 }
 
 type conversationMetadataLLMInput struct {
-	ConfiguredModel   string
-	ConversationModel string
-	UserID            uint
-	ConversationID    uint
-	ServiceCode       string
-	Prompt            string
+	ConfiguredModel        string
+	ConversationModel      string
+	UserID                 uint
+	ConversationID         uint
+	ConversationPublicID   string
+	ConversationSessionKey string
+	ServiceCode            string
+	Prompt                 string
 }
 
 type conversationMetadataGenerationPlan struct {
@@ -173,12 +177,14 @@ func (s *Service) generateConversationMetadata(
 	if s.routeResolver != nil && s.llmClient != nil && shouldGenerateTitle && hasTitleableMessages {
 		prompt := renderConversationMetadataPrompt(cfg.ConversationTitlePrompt, conversationMetadataTitlePrompt, messages)
 		out, err := s.callConversationMetadataLLM(ctx, conversationMetadataLLMInput{
-			ConfiguredModel:   cfg.ConversationTaskModel,
-			ConversationModel: conversation.Model,
-			UserID:            conversation.UserID,
-			ConversationID:    conversation.ID,
-			ServiceCode:       "title",
-			Prompt:            prompt,
+			ConfiguredModel:        cfg.ConversationTaskModel,
+			ConversationModel:      conversation.Model,
+			UserID:                 conversation.UserID,
+			ConversationID:         conversation.ID,
+			ConversationPublicID:   conversation.PublicID,
+			ConversationSessionKey: conversation.SessionKey,
+			ServiceCode:            "title",
+			Prompt:                 prompt,
 		})
 		if err != nil {
 			titleErr = err
@@ -229,12 +235,14 @@ func (s *Service) generateConversationMetadata(
 	if s.routeResolver != nil && s.llmClient != nil && shouldGenerateLabels && hasTitleableMessages {
 		labelsPrompt := renderConversationMetadataPrompt(cfg.ConversationLabelsPrompt, conversationMetadataLabelsPrompt, messages)
 		labelsOut, err := s.callConversationMetadataLLM(ctx, conversationMetadataLLMInput{
-			ConfiguredModel:   cfg.ConversationTaskModel,
-			ConversationModel: conversation.Model,
-			UserID:            conversation.UserID,
-			ConversationID:    conversation.ID,
-			ServiceCode:       "labels",
-			Prompt:            labelsPrompt,
+			ConfiguredModel:        cfg.ConversationTaskModel,
+			ConversationModel:      conversation.Model,
+			UserID:                 conversation.UserID,
+			ConversationID:         conversation.ID,
+			ConversationPublicID:   conversation.PublicID,
+			ConversationSessionKey: conversation.SessionKey,
+			ServiceCode:            "labels",
+			Prompt:                 labelsPrompt,
 		})
 		if err != nil {
 			labelsErr = err
@@ -321,12 +329,14 @@ func (s *Service) RegenerateConversationTitle(ctx context.Context, userID uint, 
 	if s.routeResolver != nil && s.llmClient != nil && metadataMessages != "" {
 		prompt := renderConversationMetadataPrompt(cfg.ConversationTitlePrompt, conversationManualTitlePrompt, metadataMessages)
 		out, generateErr := s.callConversationMetadataLLM(ctx, conversationMetadataLLMInput{
-			ConfiguredModel:   cfg.ConversationTaskModel,
-			ConversationModel: conversation.Model,
-			UserID:            conversation.UserID,
-			ConversationID:    conversation.ID,
-			ServiceCode:       "title",
-			Prompt:            prompt,
+			ConfiguredModel:        cfg.ConversationTaskModel,
+			ConversationModel:      conversation.Model,
+			UserID:                 conversation.UserID,
+			ConversationID:         conversation.ID,
+			ConversationPublicID:   conversation.PublicID,
+			ConversationSessionKey: conversation.SessionKey,
+			ServiceCode:            "title",
+			Prompt:                 prompt,
 		})
 		if generateErr != nil {
 			if s.logger != nil {
@@ -597,6 +607,39 @@ func (s *Service) callConversationMetadataLLM(ctx context.Context, input convers
 	if len(routes) == 0 {
 		return nil, ErrModelRouteNotConfigured
 	}
+	result, lastErr := s.callConversationMetadataLLMWithRoutes(ctx, input, routes)
+	if result != nil {
+		return result, nil
+	}
+	// 管理员配置的专用任务模型可能已失效（模型仍存在但上游不可用），
+	// 失败后回退到跟随当前会话模型/系统默认聊天路由，避免标题与标签永久缺失。
+	configured := strings.TrimSpace(input.ConfiguredModel)
+	if configured != "" && !strings.EqualFold(configured, textTaskFollowModel) {
+		fallbackRoutes, fallbackErr := s.resolveTextTaskRouteCandidates(ctx, textTaskRouteInput{
+			ConfiguredModel:   textTaskFollowModel,
+			ConversationModel: input.ConversationModel,
+			UserID:            input.UserID,
+			ConversationID:    input.ConversationID,
+		})
+		if fallbackErr == nil && len(fallbackRoutes) > 0 {
+			if fallbackResult, fallbackLastErr := s.callConversationMetadataLLMWithRoutes(ctx, input, fallbackRoutes); fallbackResult != nil {
+				return fallbackResult, nil
+			} else if fallbackLastErr != nil {
+				lastErr = errors.Join(lastErr, fallbackLastErr)
+			}
+		}
+	}
+	if lastErr != nil {
+		return nil, lastErr
+	}
+	return nil, ErrModelRouteNotConfigured
+}
+
+func (s *Service) callConversationMetadataLLMWithRoutes(
+	ctx context.Context,
+	input conversationMetadataLLMInput,
+	routes []*channel.ResolvedRoute,
+) (*conversationMetadataLLMResult, error) {
 	attributionReferer, attributionTitle := s.llmAttribution()
 	messages := []llm.Message{{Role: "user", Content: input.Prompt}}
 	var lastErr error
@@ -619,19 +662,29 @@ func (s *Service) callConversationMetadataLLM(ctx context.Context, input convers
 		}
 		startedAt := time.Now()
 		generateInput := buildTextTaskGenerateInput(route, s.cfg.Snapshot(), messages)
+		generateInput.RequestID = uuid.NewString()
+		generateInput.ConversationID = input.ConversationID
+		generateInput.ConversationPublicID = strings.TrimSpace(input.ConversationPublicID)
+		generateInput.ConversationSessionKey = strings.TrimSpace(input.ConversationSessionKey)
+		if generateInput.ConversationSessionKey == "" {
+			generateInput.ConversationSessionKey = generateInput.ConversationPublicID
+		}
 		authorization, authorizeErr := s.authorizeBasicServiceUsage(ctx, input.UserID, route.PlatformModelName, input.ServiceCode)
 		if authorizeErr != nil {
 			lastErr = fmt.Errorf("metadata usage authorization: %w", authorizeErr)
 			continue
 		}
 		out, generateErr := s.llmClient.Generate(ctx, routeConfig, generateInput)
+		if generateErr == nil && out != nil && strings.TrimSpace(out.Text) == "" {
+			generateErr = errors.New("metadata llm returned empty output")
+		}
 		if generateErr != nil || out == nil {
 			// 部分上游（例如只实现流式的 OpenAI 兼容中转）会拒绝非流式请求，
 			// 标题/标签这类内部文本任务退回流式调用，复用与主对话一致的链路。
 			streamOut, streamErr := s.llmClient.GenerateStream(ctx, routeConfig, generateInput, func(llm.GenerateStreamEvent) error {
 				return nil
 			})
-			if streamErr == nil && streamOut != nil {
+			if streamErr == nil && streamOut != nil && strings.TrimSpace(streamOut.Text) != "" {
 				out = streamOut
 				generateErr = nil
 			} else if streamErr != nil {
@@ -640,9 +693,14 @@ func (s *Service) callConversationMetadataLLM(ctx context.Context, input convers
 				} else {
 					generateErr = fmt.Errorf("metadata llm stream generate: %w", streamErr)
 				}
+			} else if generateErr == nil {
+				generateErr = errors.New("metadata llm stream returned empty output")
 			}
 		}
-		if generateErr != nil || out == nil {
+		if generateErr == nil && out != nil && strings.TrimSpace(out.Text) != "" && !conversationMetadataOutputValid(input.ServiceCode, out.Text) {
+			generateErr = fmt.Errorf("metadata llm returned invalid %s output", strings.TrimSpace(input.ServiceCode))
+		}
+		if generateErr != nil || out == nil || strings.TrimSpace(out.Text) == "" {
 			releaseErr := s.releaseBasicServiceUsageAuthorization(ctx, authorization)
 			lastErr = fmt.Errorf("metadata llm generate: %w", generateErr)
 			if releaseErr != nil {
@@ -663,10 +721,20 @@ func (s *Service) callConversationMetadataLLM(ctx context.Context, input convers
 			Authorization:     authorization,
 		}, nil
 	}
-	if lastErr != nil {
-		return nil, lastErr
+	return nil, lastErr
+}
+
+// conversationMetadataOutputValid 校验内部文本任务输出能否被解析为预期结构，
+// 以便无效输出时继续尝试后续候选路由而不是静默回退。
+func conversationMetadataOutputValid(serviceCode string, text string) bool {
+	switch strings.TrimSpace(serviceCode) {
+	case "title":
+		return sanitizeGeneratedConversationTitle(parseGeneratedConversationTitle(text)) != ""
+	case "labels":
+		return len(sanitizeGeneratedConversationLabels(parseGeneratedConversationLabels(text))) > 0
+	default:
+		return strings.TrimSpace(text) != ""
 	}
-	return nil, ErrModelRouteNotConfigured
 }
 
 func parseGeneratedConversationTitle(raw string) string {
