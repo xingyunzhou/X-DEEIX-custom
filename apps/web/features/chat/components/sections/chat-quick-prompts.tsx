@@ -2,7 +2,25 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Plus, ScrollText, Zap } from "lucide-react";
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripVertical, Loader2, Plus, ScrollText, Zap } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +28,11 @@ import { InputGroupButton } from "@/components/ui/input-group";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { createMyPromptPreset, listVisiblePromptPresets } from "@/shared/api/prompt-presets";
+import {
+  createMyPromptPreset,
+  listVisiblePromptPresets,
+  updateMyPromptPreset,
+} from "@/shared/api/prompt-presets";
 import type { PromptPresetDTO } from "@/shared/api/prompt-presets.types";
 import { resolveAccessToken } from "@/shared/auth/resolve-access-token";
 
@@ -19,6 +41,97 @@ type ChatQuickPromptsProps = {
   disabled?: boolean;
   onDraftChange: (value: string) => void;
 };
+
+type QuickPromptRowProps = {
+  prompt: PromptPresetDTO;
+  nodeRef?: (node: HTMLElement | null) => void;
+  dragHandle?: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+  onSelect: (prompt: PromptPresetDTO) => void;
+};
+
+function QuickPromptRow({ prompt, nodeRef, dragHandle, className, style, onSelect }: QuickPromptRowProps) {
+  return (
+    <div
+      ref={nodeRef}
+      style={style}
+      className={[
+        "group flex w-full min-w-0 items-start gap-1 rounded-md transition-colors hover:bg-accent",
+        className ?? "",
+      ].join(" ")}
+    >
+      <button
+        type="button"
+        className="flex min-w-0 flex-1 items-start gap-2 rounded-md px-2 py-1.5 text-left outline-none focus-visible:bg-accent"
+        onClick={() => onSelect(prompt)}
+      >
+        <ScrollText className="mt-0.5 size-3.5 shrink-0 text-muted-foreground/70" strokeWidth={1.8} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[11px] font-medium text-foreground">
+            {prompt.title || prompt.trigger}
+          </span>
+          {prompt.description ? (
+            <span className="block truncate text-[10px] text-muted-foreground">{prompt.description}</span>
+          ) : null}
+          <span className="mt-0.5 line-clamp-2 text-[10px] leading-4 text-muted-foreground/80">
+            {prompt.content}
+          </span>
+        </span>
+      </button>
+      {dragHandle ? (
+        <span className="flex size-6 shrink-0 items-center justify-center self-center opacity-100 transition-opacity focus-within:opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
+          {dragHandle}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function SortableQuickPromptRow({
+  prompt,
+  dragLabel,
+  disabled,
+  onSelect,
+}: {
+  prompt: PromptPresetDTO;
+  dragLabel: string;
+  disabled: boolean;
+  onSelect: (prompt: PromptPresetDTO) => void;
+}) {
+  const { attributes, isDragging, listeners, setNodeRef, transform, transition } = useSortable({
+    id: prompt.id,
+    disabled,
+  });
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : undefined,
+    position: isDragging ? "relative" : undefined,
+  };
+  return (
+    <QuickPromptRow
+      prompt={prompt}
+      nodeRef={setNodeRef}
+      className={isDragging ? "bg-accent shadow-xs" : undefined}
+      style={style}
+      onSelect={onSelect}
+      dragHandle={
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label={dragLabel}
+          title={dragLabel}
+          className="flex size-6 items-center justify-center rounded-md outline-none focus-visible:bg-accent"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <GripVertical className="size-3.5" strokeWidth={1.8} />
+        </button>
+      }
+    />
+  );
+}
 
 // 快捷消息：展示可见的提示词预设，点击把内容插入输入框；也可在弹层内新增快捷消息。
 export function ChatQuickPrompts({ draft, disabled, onDraftChange }: ChatQuickPromptsProps) {
@@ -32,8 +145,15 @@ export function ChatQuickPrompts({ draft, disabled, onDraftChange }: ChatQuickPr
   const [content, setContent] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const [saveFailed, setSaveFailed] = React.useState(false);
+  const [orderSaving, setOrderSaving] = React.useState(false);
   const draftRef = React.useRef(draft);
   draftRef.current = draft;
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  const userPrompts = React.useMemo(() => prompts.filter((item) => item.scope === "user"), [prompts]);
+  const builtinPrompts = React.useMemo(() => prompts.filter((item) => item.scope !== "user"), [prompts]);
 
   const loadPrompts = React.useCallback(async () => {
     setLoading(true);
@@ -67,6 +187,42 @@ export function ChatQuickPrompts({ draft, disabled, onDraftChange }: ChatQuickPr
       setFormOpen(false);
     },
     [onDraftChange],
+  );
+
+  const handleDragEnd = React.useCallback(
+    async (event: DragEndEvent) => {
+      const { active, over } = event;
+      if (!over || active.id === over.id || orderSaving) {
+        return;
+      }
+      const previous = prompts;
+      const previousUserPrompts = previous.filter((item) => item.scope === "user");
+      const oldIndex = previousUserPrompts.findIndex((item) => item.id === active.id);
+      const newIndex = previousUserPrompts.findIndex((item) => item.id === over.id);
+      if (oldIndex < 0 || newIndex < 0) {
+        return;
+      }
+      const reorderedUserPrompts = arrayMove(previousUserPrompts, oldIndex, newIndex);
+      setPrompts([...reorderedUserPrompts, ...previous.filter((item) => item.scope !== "user")]);
+      setOrderSaving(true);
+      try {
+        const token = await resolveAccessToken();
+        if (!token) {
+          throw new Error("missing access token");
+        }
+        await Promise.all(
+          reorderedUserPrompts.map((item, index) =>
+            updateMyPromptPreset(token, item.id, { sortOrder: index + 1 }),
+          ),
+        );
+      } catch {
+        setPrompts(previous);
+        toast.error(t("quickPromptOrderSaveFailed"));
+      } finally {
+        setOrderSaving(false);
+      }
+    },
+    [orderSaving, prompts, t],
   );
 
   const resetForm = React.useCallback(() => {
@@ -231,29 +387,35 @@ export function ChatQuickPrompts({ draft, disabled, onDraftChange }: ChatQuickPr
             ) : prompts.length === 0 ? (
               <p className="px-2 py-3 text-[11px] text-muted-foreground">{t("quickPromptEmpty")}</p>
             ) : (
-              <div className="flex flex-col gap-0.5">
-                {prompts.map((prompt) => (
-                  <button
-                    key={prompt.id}
-                    type="button"
-                    className="flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-left outline-none transition-colors hover:bg-accent focus-visible:bg-accent"
-                    onClick={() => insertPrompt(prompt)}
-                  >
-                    <ScrollText className="mt-0.5 size-3.5 shrink-0 text-muted-foreground/70" strokeWidth={1.8} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[11px] font-medium text-foreground">
-                        {prompt.title || prompt.trigger}
-                      </span>
-                      {prompt.description ? (
-                        <span className="block truncate text-[10px] text-muted-foreground">{prompt.description}</span>
-                      ) : null}
-                      <span className="mt-0.5 line-clamp-2 text-[10px] leading-4 text-muted-foreground/80">
-                        {prompt.content}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                <SortableContext
+                  items={userPrompts.map((item) => item.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="flex flex-col gap-0.5">
+                    {userPrompts.map((prompt) => (
+                      <SortableQuickPromptRow
+                        key={prompt.id}
+                        prompt={prompt}
+                        dragLabel={t("quickPromptDragHandle")}
+                        disabled={orderSaving}
+                        onSelect={insertPrompt}
+                      />
+                    ))}
+                  </div>
+                </SortableContext>
+                {builtinPrompts.length > 0 ? (
+                  <div className="flex flex-col gap-0.5">
+                    {builtinPrompts.map((prompt) => (
+                      <QuickPromptRow
+                        key={prompt.id}
+                        prompt={prompt}
+                        onSelect={insertPrompt}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </DndContext>
             )}
           </div>
         )}

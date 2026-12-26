@@ -526,6 +526,8 @@
     "quickPromptEmpty": "No quick messages yet. Click Add to create one.",
     "quickPromptTitlePlaceholder": "Quick message name",
     "quickPromptContentPlaceholder": "Message content inserted into the composer",
+    "quickPromptDragHandle": "Drag to reorder",
+    "quickPromptOrderSaveFailed": "Failed to save order",
     "htmlVisualPrompt": "Visual layout prompt",
     "htmlVisualPromptEnabled": "Visual layout prompt is enabled. This turn will inject safe inline HTML formatting rules when useful.",
     "htmlVisualPromptDisabled": "Enable the visual layout prompt to guide safe inline HTML for complex structures.",

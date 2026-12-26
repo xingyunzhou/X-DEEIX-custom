@@ -526,6 +526,8 @@
     "quickPromptEmpty": "还没有快捷消息，点「新增」创建一个。",
     "quickPromptTitlePlaceholder": "快捷消息名称",
     "quickPromptContentPlaceholder": "消息内容，点击后插入输入框",
+    "quickPromptDragHandle": "拖动排序",
+    "quickPromptOrderSaveFailed": "排序保存失败",
     "htmlVisualPrompt": "视觉排版提示",
     "htmlVisualPromptEnabled": "已启用视觉排版提示，本轮会在适合时注入安全内联 HTML 表达规范。",
     "htmlVisualPromptDisabled": "启用视觉排版提示，在复杂结构中引导模型使用安全内联 HTML。",
