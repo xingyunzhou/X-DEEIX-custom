@@ -138,9 +138,23 @@ export function ChatQuickPrompts({ draft, disabled, onDraftChange }: ChatQuickPr
         side="top"
         align="start"
         sideOffset={8}
+        data-quick-prompts-popover-content
         className="w-[20rem] p-1.5"
         onPointerDown={(event) => event.stopPropagation()}
         onMouseDown={(event) => event.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
+        onPointerDownOutside={(event) => {
+          const target = event.target as HTMLElement | null;
+          if (target?.closest("[data-quick-prompts-popover-content]")) {
+            event.preventDefault();
+          }
+        }}
+        onFocusOutside={(event) => {
+          const target = event.target as HTMLElement | null;
+          if (target?.closest("[data-quick-prompts-popover-content]")) {
+            event.preventDefault();
+          }
+        }}
       >
         <div className="flex items-center justify-between gap-2 px-1.5 pb-1">
           <span className="text-[11px] font-medium text-muted-foreground">{t("quickPrompts")}</span>
@@ -164,6 +178,7 @@ export function ChatQuickPrompts({ draft, disabled, onDraftChange }: ChatQuickPr
             <Input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
+              onKeyDown={(event) => event.stopPropagation()}
               placeholder={t("quickPromptTitlePlaceholder")}
               maxLength={64}
               className="h-7 text-xs"
@@ -171,6 +186,7 @@ export function ChatQuickPrompts({ draft, disabled, onDraftChange }: ChatQuickPr
             <Textarea
               value={content}
               onChange={(event) => setContent(event.target.value)}
+              onKeyDown={(event) => event.stopPropagation()}
               placeholder={t("quickPromptContentPlaceholder")}
               rows={4}
               maxLength={10000}
