@@ -7,6 +7,7 @@ import {
   DndContext,
   type DragEndEvent,
   KeyboardSensor,
+  type Modifier,
   PointerSensor,
   useSensor,
   useSensors,
@@ -35,6 +36,12 @@ import {
 } from "@/shared/api/prompt-presets";
 import type { PromptPresetDTO } from "@/shared/api/prompt-presets.types";
 import { resolveAccessToken } from "@/shared/auth/resolve-access-token";
+
+// 快捷消息是纵向列表，只在上下方向拖动，避免左右无限拖出弹层。
+const restrictToVerticalAxis: Modifier = ({ transform }) => ({
+  ...transform,
+  x: 0,
+});
 
 type ChatQuickPromptsProps = {
   draft: string;
@@ -387,7 +394,12 @@ export function ChatQuickPrompts({ draft, disabled, onDraftChange }: ChatQuickPr
             ) : prompts.length === 0 ? (
               <p className="px-2 py-3 text-[11px] text-muted-foreground">{t("quickPromptEmpty")}</p>
             ) : (
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                modifiers={[restrictToVerticalAxis]}
+                onDragEnd={handleDragEnd}
+              >
                 <SortableContext
                   items={userPrompts.map((item) => item.id)}
                   strategy={verticalListSortingStrategy}
