@@ -227,6 +227,8 @@ func legacyCustomSettings() []domainsettings.SystemSetting {
 		{Namespace: "platform_tools", Key: "image_gen_channels", Value: "[]", ValueType: "json", Description: "image_gen 可用渠道列表（JSON 数组：[{model,note}]，note 为渠道备注如\"可生成4K图\"，注入工具描述供模型选择）"},
 		{Namespace: "platform_tools", Key: "exa_enabled", Value: "false", ValueType: "bool", Description: "是否启用 Exa 联网搜索平台工具（模型可在对话中通过 Exa Search API 检索实时网络内容）"},
 		{Namespace: "platform_tools", Key: "exa_api_keys", Value: "[]", ValueType: "json", Description: "Exa API Key 列表（JSON 数组：[{key,note}]，平台调用时轮换使用）"},
+		{Namespace: "platform_tools", Key: "web_search_default_results", Value: "5", ValueType: "int", Description: "web_search 未指定 numResults 时的默认返回条数（1-100）"},
+		{Namespace: "platform_tools", Key: "web_search_max_results", Value: "10", ValueType: "int", Description: "web_search 单次搜索允许的最大返回条数（1-100，Exa 公开上限 100）"},
 	}
 }
 

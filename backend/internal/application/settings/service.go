@@ -702,6 +702,8 @@ func validateLegacyCustomPatchItem(item PatchItem) error {
 		}
 	case "platform_tools:exa_api_keys":
 		return validateExaAPIKeysJSON(value, key)
+	case "platform_tools:web_search_default_results", "platform_tools:web_search_max_results":
+		return validateIntMinMax(value, 1, 100, key)
 	}
 	return nil
 }

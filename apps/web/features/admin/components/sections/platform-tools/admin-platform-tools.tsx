@@ -45,6 +45,8 @@ const IMAGE_GEN_CHANNELS_KEY = "image_gen_channels";
 const IMAGE_GEN_KIND = "image_gen";
 const EXA_ENABLED_KEY = "exa_enabled";
 const EXA_API_KEYS_KEY = "exa_api_keys";
+const EXA_DEFAULT_RESULTS_KEY = "web_search_default_results";
+const EXA_MAX_RESULTS_KEY = "web_search_max_results";
 
 type ImageGenChannel = {
   model: string;
@@ -203,7 +205,15 @@ export function AdminPlatformToolsSettingsPage() {
 
   const dirty = React.useMemo(() => {
     const result = new Set<string>();
-    for (const key of ["enabled", "write_enabled", IMAGE_GEN_ENABLED_KEY, EXA_ENABLED_KEY, ...PLATFORM_TOOLS_NUMBER_FIELDS.map((item) => item.key)]) {
+    for (const key of [
+      "enabled",
+      "write_enabled",
+      IMAGE_GEN_ENABLED_KEY,
+      EXA_ENABLED_KEY,
+      EXA_DEFAULT_RESULTS_KEY,
+      EXA_MAX_RESULTS_KEY,
+      ...PLATFORM_TOOLS_NUMBER_FIELDS.map((item) => item.key),
+    ]) {
       if ((values[key] ?? "") !== (saved[key] ?? "")) {
         result.add(key);
       }
@@ -518,6 +528,46 @@ export function AdminPlatformToolsSettingsPage() {
             </SettingsFieldRow>
           </SettingsFieldItem>
           <SettingsFieldItem index={1}>
+            <SettingsFieldRow
+              title={t("exa.defaultResultsLabel")}
+              description={t("exa.defaultResultsDescription")}
+            >
+              <Input
+                type="number"
+                min={1}
+                max={100}
+                step={1}
+                value={values[EXA_DEFAULT_RESULTS_KEY] ?? ""}
+                className="h-8 w-28 text-xs"
+                onChange={(event) => {
+                  const raw = event.target.value.replace(/[^0-9]/g, "");
+                  setValues((prev) => ({ ...prev, [EXA_DEFAULT_RESULTS_KEY]: raw }));
+                }}
+                disabled={saving}
+              />
+            </SettingsFieldRow>
+          </SettingsFieldItem>
+          <SettingsFieldItem index={2}>
+            <SettingsFieldRow
+              title={t("exa.maxResultsLabel")}
+              description={t("exa.maxResultsDescription")}
+            >
+              <Input
+                type="number"
+                min={1}
+                max={100}
+                step={1}
+                value={values[EXA_MAX_RESULTS_KEY] ?? ""}
+                className="h-8 w-28 text-xs"
+                onChange={(event) => {
+                  const raw = event.target.value.replace(/[^0-9]/g, "");
+                  setValues((prev) => ({ ...prev, [EXA_MAX_RESULTS_KEY]: raw }));
+                }}
+                disabled={saving}
+              />
+            </SettingsFieldRow>
+          </SettingsFieldItem>
+          <SettingsFieldItem index={3}>
             <SettingsFieldRow
               title={t("exa.apiKeysLabel")}
               description={t("exa.apiKeysDescription")}

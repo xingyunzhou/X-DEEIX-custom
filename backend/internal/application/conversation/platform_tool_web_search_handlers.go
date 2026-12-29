@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"strings"
 	"sync/atomic"
 
@@ -18,9 +19,14 @@ const (
 	platformWebSearchSettingEnabledKey = "exa_enabled"
 	// platformWebSearchSettingAPIKeysKey 管理员配置的 Exa API Key 列表（JSON 数组：[{key,note}]）。
 	platformWebSearchSettingAPIKeysKey = "exa_api_keys"
+	// platformWebSearchSettingDefaultResultsKey 未指定 numResults 时的默认返回条数。
+	platformWebSearchSettingDefaultResultsKey = "web_search_default_results"
+	// platformWebSearchSettingMaxResultsKey 单次搜索允许的最大返回条数（Exa 公开上限 100）。
+	platformWebSearchSettingMaxResultsKey = "web_search_max_results"
 
-	platformWebSearchDefaultResults = 5
-	platformWebSearchMaxResults     = 10
+	platformWebSearchFallbackDefaultResults = 5
+	platformWebSearchFallbackMaxResults     = 10
+	platformWebSearchHardMaxResults         = 100
 )
 
 // platformWebSearchKeyCursor 用于在多个 Exa API Key 之间轮换，避免单 key 触发限流。
@@ -50,6 +56,44 @@ func parseWebSearchAPIKeys(raw string) []webSearchAPIKeySetting {
 		result = append(result, webSearchAPIKeySetting{Key: key, Note: strings.TrimSpace(item.Note)})
 	}
 	return result
+}
+
+func parseWebSearchSettingInt(raw string, fallback int) int {
+	value, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil || value <= 0 {
+		return fallback
+	}
+	return value
+}
+
+// resolveWebSearchResultLimits 解析并校正管理员配置的默认/最大返回条数。
+func resolveWebSearchResultLimits(values map[string]string) (int, int) {
+	defaultResults := parseWebSearchSettingInt(values[platformWebSearchSettingDefaultResultsKey], platformWebSearchFallbackDefaultResults)
+	maxResults := parseWebSearchSettingInt(values[platformWebSearchSettingMaxResultsKey], platformWebSearchFallbackMaxResults)
+	if maxResults > platformWebSearchHardMaxResults {
+		maxResults = platformWebSearchHardMaxResults
+	}
+	if defaultResults > maxResults {
+		defaultResults = maxResults
+	}
+	return defaultResults, maxResults
+}
+
+func buildWebSearchToolDescription(defaultResults int, maxResults int) string {
+	return fmt.Sprintf("Search the live web for up-to-date information and return relevant pages with title, URL, publish date, highlights and snippet. "+
+		"Use this when the user asks about recent events, current facts, or any question that needs real-time web information. "+
+		"Returns up to %d results (default %d).", maxResults, defaultResults)
+}
+
+func buildWebSearchToolInputSchema(defaultResults int, maxResults int) json.RawMessage {
+	return json.RawMessage(fmt.Sprintf(`{
+		"type":"object","properties":{
+			"query":{"type":"string","description":"Natural language search query"},
+			"numResults":{"type":"integer","minimum":1,"maximum":%d,"description":"Number of results to return (default %d, max %d)"},
+			"includeDomains":{"type":"array","items":{"type":"string"},"description":"Optional list of domains to include"},
+			"excludeDomains":{"type":"array","items":{"type":"string"},"description":"Optional list of domains to exclude"}
+		},"required":["query"]
+	}`, maxResults, defaultResults, maxResults))
 }
 
 func nextWebSearchAPIKey(keys []webSearchAPIKeySetting) string {
@@ -94,14 +138,6 @@ func (s *Service) platformWebSearch(ctx context.Context, call platformToolCallCo
 	if query == "" {
 		return "", fmt.Errorf("web_search requires a non-empty query")
 	}
-	numResults := args.NumResults
-	if numResults <= 0 {
-		numResults = platformWebSearchDefaultResults
-	}
-	if numResults > platformWebSearchMaxResults {
-		numResults = platformWebSearchMaxResults
-	}
-
 	values, err := s.platformToolsSettings.RuntimeValuesByNamespace(ctx, platformToolsNamespace)
 	if err != nil {
 		if s.logger != nil {
@@ -114,6 +150,14 @@ func (s *Service) platformWebSearch(ctx context.Context, call platformToolCallCo
 	}
 	if strings.TrimSpace(values[platformWebSearchSettingEnabledKey]) != "true" {
 		return "", fmt.Errorf("web_search is disabled by the administrator")
+	}
+	defaultResults, maxResults := resolveWebSearchResultLimits(values)
+	numResults := args.NumResults
+	if numResults <= 0 {
+		numResults = defaultResults
+	}
+	if numResults > maxResults {
+		numResults = maxResults
 	}
 	keys := parseWebSearchAPIKeys(values[platformWebSearchSettingAPIKeysKey])
 	apiKey := nextWebSearchAPIKey(keys)

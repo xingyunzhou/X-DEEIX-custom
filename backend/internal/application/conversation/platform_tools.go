@@ -1051,6 +1051,11 @@ func (s *Service) appendPlatformToolRuntime(ctx context.Context, result *selecte
 			}
 			entry.definition.Description = buildImageGenToolDescription(channels)
 		}
+		if name == "web_search" {
+			defaultResults, maxResults := resolveWebSearchResultLimits(values)
+			entry.definition.Description = buildWebSearchToolDescription(defaultResults, maxResults)
+			entry.definition.InputSchema = buildWebSearchToolInputSchema(defaultResults, maxResults)
+		}
 		modelName := uniqueModelToolName(name, usedNames)
 		if modelName == "" {
 			continue
