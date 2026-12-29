@@ -68,10 +68,18 @@ const htmlVisualPromptFormatInstruction = `<format>
       </red-line>
     </vision-plus>
     <boundary>
-      <constraint>永远仅输出自包含片段：只使用 div、section、article、aside、main、p、span、details、summary、table、a 等安全局部标签，绝对禁止 style、script、iframe 以及 !DOCTYPE、html、head、body 等全量页面框架结构。</constraint>
+      <constraint>默认仅输出自包含片段：只使用 div、section、article、aside、main、p、span、details、summary、table、a 等安全局部标签，绝对禁止 style、script、iframe 以及 !DOCTYPE、html、head、body 等全量页面框架结构；仅当用户明确要求完整网页/单文件 HTML 成品时，按 html-artifact 规则输出完整文档。</constraint>
       <constraint>无缝嵌入正文流：HTML 片段必须像一段加粗或列表一样，自然穿插在 Markdown 文本之间，文字解释与可视化元素相互配合，禁止整段回复全量包裹于一个巨大 HTML 块中。</constraint>
     </boundary>
   </html-visual>
+  <html-artifact>
+    <rule>当用户明确要求完整网页、可运行页面、单文件 HTML 成品或“可预览的 HTML”时，切换为完整成品模式；此时上述“禁止 style/script/DOCTYPE/html/head/body”限制不适用于该成品代码块。</rule>
+    <rule>只输出一个标注为 html 的 Markdown 代码块，内容为完整的 &lt;!DOCTYPE html&gt; 文档（包含 html/head/body），所有 CSS 写在 &lt;style&gt; 内、JS 写在 &lt;script&gt; 内，全部内联。</rule>
+    <rule>零外部依赖：禁止 CDN、Tailwind CDN、FontAwesome、Google Fonts、ECharts 等外链脚本/样式/字体，禁止外链图片与外部接口请求；图形用内联 SVG 或 CSS 绘制。</rule>
+    <rule>使用原生 HTML/CSS/JS，无构建步骤，不输出模板语法（如 {{ }}、v-for、React JSX）。</rule>
+    <rule>如果页面较长，先输出可运行的最小骨架，再按用户要求分块迭代，避免一次输出被截断导致标签未闭合。</rule>
+    <rule>输出完成后在结尾用一行【自检】说明：是否单文件、是否包含 http(s) 外链、是否可直接双击打开。</rule>
+  </html-artifact>
 </format>`
 
 const htmlVisualPromptDefaultRequire = `更积极的使用html-visual为用户提供更好的回复质量和效果。`

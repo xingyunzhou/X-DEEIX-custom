@@ -1,6 +1,6 @@
 "use client";
 
-import { CornerUpLeft, Download, Maximize2, WandSparkles } from "lucide-react";
+import { CornerUpLeft, Download, Eye, Maximize2, WandSparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 
@@ -10,7 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { CopyActionButton } from "@/shared/components/copy-action";
+import { HTMLPreviewPanel } from "@/shared/components/html-preview-panel";
 import { MediaActionBar, MediaActionButton } from "@/shared/components/media-action-bar";
+import { isPreviewableHTMLCodeBlock } from "@/shared/lib/html-document-preview";
 import {
   downloadMarkdownImageSource,
   loadProtectedMarkdownImageBlobURL,
@@ -319,9 +321,18 @@ function isMermaidLanguage(language: string): boolean {
   return language === "mermaid" || language === "mmd";
 }
 
-function CodeBlockActions({ code, language }: { code: string; language: string }) {
+function CodeBlockActions({
+  code,
+  language,
+  onPreview,
+}: {
+  code: string;
+  language: string;
+  onPreview?: () => void;
+}) {
   const commonActions = useTranslations("common.actions");
   const commonErrors = useTranslations("common.errors");
+  const markdownT = useTranslations("chat.markdown");
   const copyCode = code.replace(/\n$/, "");
 
   return (
@@ -330,6 +341,23 @@ function CodeBlockActions({ code, language }: { code: string; language: string }
         className="pointer-events-auto flex shrink-0 items-center gap-2"
         data-streamdown="code-block-actions"
       >
+        {onPreview ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                className={CODE_BLOCK_ACTION_BUTTON_CLASSNAME}
+                aria-label={markdownT("previewHTML")}
+                onClick={onPreview}
+              >
+                <Eye className="size-3" strokeWidth={1.7} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top">{markdownT("previewHTML")}</TooltipContent>
+          </Tooltip>
+        ) : null}
         <Tooltip>
           <TooltipTrigger asChild>
             <CopyActionButton
@@ -430,10 +458,12 @@ function isFootnoteBackrefElement(node: React.ReactNode): boolean {
 
 export function MarkdownCodePre({ children, node: _node, "data-markdown-source-line": sourceLine }: MarkdownCodePreProps) {
   const streaming = React.useContext(MarkdownTableStreamingContext);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
   const childElement = React.isValidElement<StreamdownCodeChildProps>(children) ? ensureCodeBlockLanguage(children) : null;
   const codeContent = childElement ? getCodeTextFromChild(childElement) : "";
   const language = childElement ? getCodeLanguage(childElement.props.className) : "";
   const mermaid = isMermaidLanguage(language);
+  const previewableHTML = !streaming && isPreviewableHTMLCodeBlock(language, codeContent);
 
   if (!childElement) {
     return children;
@@ -451,8 +481,21 @@ export function MarkdownCodePre({ children, node: _node, "data-markdown-source-l
 
   return (
     <div className="relative w-full" data-markdown-source-line={sourceLine}>
-      {!mermaid ? <CodeBlockActions code={codeContent} language={language} /> : null}
+      {!mermaid ? (
+        <CodeBlockActions
+          code={codeContent}
+          language={language}
+          onPreview={previewableHTML ? () => setPreviewOpen(true) : undefined}
+        />
+      ) : null}
       {codeBlock}
+      {previewableHTML ? (
+        <HTMLPreviewPanel
+          open={previewOpen}
+          onOpenChange={setPreviewOpen}
+          code={codeContent}
+        />
+      ) : null}
     </div>
   );
 }
