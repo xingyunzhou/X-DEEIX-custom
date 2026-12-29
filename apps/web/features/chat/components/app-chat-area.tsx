@@ -48,6 +48,7 @@ import { useChatTemporaryRuntime } from "@/features/chat/hooks/use-chat-temporar
 import { useChatUIComponents } from "@/features/chat/hooks/use-chat-ui-components";
 import { useChatViewerProfile } from "@/features/chat/hooks/use-chat-viewer-profile";
 import { useChatVisualPrompt } from "@/features/chat/hooks/use-chat-visual-prompt";
+import { useChatWebSearch } from "@/features/chat/hooks/use-chat-web-search";
 import { filterAvailableMCPToolIDs } from "@/features/chat/model/chat-mcp-tool-defaults";
 import type { ChatAreaMessage, } from "@/features/chat/types/messages";
 import { useSettingsChatPreferences } from "@/features/settings";
@@ -416,6 +417,7 @@ export function AppChatArea() {
     applySelectedToolsChange(nextToolIDs);
   }, [applySelectedToolsChange, availableTools, t]);
   const htmlVisualPrompt = useChatVisualPrompt();
+  const webSearch = useChatWebSearch();
   const {
     uploading,
     uploadingAttachments,
@@ -747,6 +749,7 @@ export function AppChatArea() {
     onSelectedUIComponentsChange: setSelectedUIComponents,
     queuedMessages: temporaryMode ? EMPTY_LIST : queuedMessages,
     htmlVisualPromptEnabled: htmlVisualPrompt.enabled,
+    webSearchEnabled: webSearch.enabled,
     maxSelectedTools: mcpMaxSelectedTools,
     toolsLoading,
     options: effectiveOptions,
@@ -765,6 +768,7 @@ export function AppChatArea() {
     onSelectedKnowledgeBasesChange,
     onDefaultToolsChange: onDefaultToolIDsChange,
     onHTMLVisualPromptChange: htmlVisualPrompt.setEnabled,
+    onWebSearchChange: webSearch.setEnabled,
 
     onOptionsChange: setModelOptions,
     onOptionsReset: resetModelOptions,

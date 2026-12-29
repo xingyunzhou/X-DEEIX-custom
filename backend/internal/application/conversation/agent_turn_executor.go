@@ -147,7 +147,7 @@ func (s *Service) ExecuteAgentTurn(ctx context.Context, input AgentTurnInput) (*
 	// 2. 工具运行时：Actor 共享群组 MCP 激活状态，附件处理器仍保持后端私有。
 	// 文本模型（无 vision）的激活披露与工具描述附带"无法查看图片"警告。
 	supportsVision := modelSupportsVision(route.PlatformModelName, route.ModelCapabilitiesJSON)
-	toolRuntime, err := s.resolveSelectedToolRuntimeWithActivation(ctx, input.SelectedToolIDs, input.MCPActivation, input.OnMCPActivation, supportsVision)
+	toolRuntime, err := s.resolveSelectedToolRuntimeWithWebSearch(ctx, input.SelectedToolIDs, input.MCPActivation, input.OnMCPActivation, supportsVision, s.webSearchEnabledForUser(ctx, input.UserID))
 	if err != nil {
 		return nil, err
 	}

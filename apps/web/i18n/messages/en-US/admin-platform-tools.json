@@ -21,6 +21,17 @@
     "noImageGenModels": "No models with the image_gen kind found. Mark a model's kind as image_gen in Models first.",
     "loadModelsFailed": "Failed to load the model list"
   },
+  "exa": {
+    "title": "Exa web search (web_search)",
+    "description": "Exposes a web_search tool to models through the Exa Search API so conversations can retrieve live web results. Active when the user enables web search (globe icon) in the composer. Add one or more API keys; the platform rotates through them when the tool is called.",
+    "enabledLabel": "Enable web_search tool",
+    "enabledDescription": "When enabled with at least one API key, models gain the web_search tool whenever the user turns on web search in the composer.",
+    "apiKeysLabel": "API keys",
+    "apiKeysDescription": "Exa API keys. The note is for your reference (e.g. \"primary key\", \"backup key\").",
+    "keyPlaceholder": "Exa API key",
+    "notePlaceholder": "Note (optional)",
+    "addApiKey": "Add API key"
+  },
   "fields": {
     "enabled": {
       "label": "Enable platform agent tools",

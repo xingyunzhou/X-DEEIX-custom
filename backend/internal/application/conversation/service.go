@@ -35,6 +35,7 @@ import (
 	domainpromptpreset "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/promptpreset"
 	domainskill "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/domain/skill"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/config"
+	portwebsearch "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/ports/websearch"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/repository"
 	"go.uber.org/zap"
 )
@@ -266,6 +267,7 @@ type Service struct {
 	dynamicPromptCache    sync.Map
 	promptPresets         promptPresetResolver
 	llmClient             llmGateway
+	webSearchClient       portwebsearch.Client
 	mediaDownloader       generatedMediaDownloader
 	mcpClient             mcpToolCaller
 	uploadSvc             *appupload.Service
@@ -538,6 +540,11 @@ func (s *Service) InvalidateMemoryCache(userID uint) {
 // SetBillingService 注入计费服务，用于记录标题、标签、上下文压缩等基础 LLM 服务用量。
 func (s *Service) SetBillingService(billingSvc *appbilling.Service) {
 	s.billingSvc = billingSvc
+}
+
+// SetWebSearchClient 注入联网搜索提供方客户端（Exa API）。
+func (s *Service) SetWebSearchClient(client portwebsearch.Client) {
+	s.webSearchClient = client
 }
 
 // SetAuditWriter 注入会话域审计写入器。

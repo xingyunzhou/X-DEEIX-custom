@@ -44,6 +44,8 @@ type selectedToolRuntime struct {
 	// supportsVision 标记当前模型是否原生支持图片输入。文本模型（无 vision）拿不到
 	// 视觉工具返回的图片像素，激活披露与工具描述需明确警告，避免无效工具循环。
 	supportsVision bool
+	// webSearchEnabled 标记本回合用户开启了联网搜索开关（用户设置 chat.web_search）。
+	webSearchEnabled bool
 }
 
 const mcpActivateServerToolName = "mcp_activate_server"
@@ -314,6 +316,28 @@ func (s *Service) resolveSelectedToolRuntimeWithActivation(
 	onActivation func(context.Context, []uint) error,
 	supportsVision bool,
 ) (selectedToolRuntime, error) {
+	return s.resolveSelectedToolRuntimeWithWebSearch(ctx, toolIDs, activation, onActivation, supportsVision, false)
+}
+
+// resolveSelectedToolRuntimeForModelWithWebSearch 在标准运行时解析基础上携带联网搜索开关。
+func (s *Service) resolveSelectedToolRuntimeForModelWithWebSearch(
+	ctx context.Context,
+	toolIDs []uint,
+	supportsVision bool,
+	webSearchEnabled bool,
+) (selectedToolRuntime, error) {
+	return s.resolveSelectedToolRuntimeWithWebSearch(ctx, toolIDs, nil, nil, supportsVision, webSearchEnabled)
+}
+
+// resolveSelectedToolRuntimeWithWebSearch 按用户本回合开关控制 web_search 平台工具是否注入。
+func (s *Service) resolveSelectedToolRuntimeWithWebSearch(
+	ctx context.Context,
+	toolIDs []uint,
+	activation *mcpActivationState,
+	onActivation func(context.Context, []uint) error,
+	supportsVision bool,
+	webSearchEnabled bool,
+) (selectedToolRuntime, error) {
 	if activation == nil {
 		activation = newMCPActivationState(nil)
 	}
@@ -327,6 +351,7 @@ func (s *Service) resolveSelectedToolRuntimeWithActivation(
 		mcpActivation:        activation,
 		onMCPActivation:      onActivation,
 		supportsVision:       supportsVision,
+		webSearchEnabled:     webSearchEnabled,
 	}
 	addProjectToolDefinitions(&result)
 	if len(toolIDs) > 0 && s.cfg.Snapshot().MCPEnable {

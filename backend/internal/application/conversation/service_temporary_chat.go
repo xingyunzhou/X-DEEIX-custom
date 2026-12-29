@@ -113,7 +113,7 @@ func (s *Service) StreamTemporaryChat(
 	if err := s.ValidateSelectedToolIDs(input.SelectedToolIDs); err != nil {
 		return nil, err
 	}
-	toolRuntime, err := s.resolveSelectedToolRuntime(ctx, input.SelectedToolIDs)
+	toolRuntime, err := s.resolveSelectedToolRuntimeWithWebSearch(ctx, input.SelectedToolIDs, nil, nil, true, s.webSearchEnabledForUser(ctx, input.UserID))
 	if err != nil {
 		return nil, err
 	}

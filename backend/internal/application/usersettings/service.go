@@ -39,6 +39,7 @@ var allowedKeys = map[string]string{
 	"chat.preserve_conversation_drafts":         "true",
 	"chat.reuse_model_options":                  "true",
 	"chat.reasoning_content_passback":           "true",
+	"chat.web_search":                           "false",
 	"chat.input_height":                         "standard",
 	"chat.content_width":                        "compact",
 	"chat.default_mcp_tool_ids":                 "[]",
@@ -70,6 +71,7 @@ var boolKeys = map[string]bool{
 	"chat.preserve_conversation_drafts":         true,
 	"chat.reuse_model_options":                  true,
 	"chat.reasoning_content_passback":           true,
+	"chat.web_search":                           true,
 }
 
 // enumKeys 枚举 key 的合法值集合。

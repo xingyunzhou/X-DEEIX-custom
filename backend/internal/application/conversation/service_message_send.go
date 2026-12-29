@@ -530,7 +530,7 @@ func (s *Service) sendMessageInternal(
 	userMessage.Attachments = marshalAttachmentSnapshots(currentAttachments)
 
 	supportsVision := modelSupportsVision(route.PlatformModelName, route.ModelCapabilitiesJSON)
-	toolRuntime, err := s.resolveSelectedToolRuntimeForModel(ctx, input.SelectedToolIDs, supportsVision)
+	toolRuntime, err := s.resolveSelectedToolRuntimeForModelWithWebSearch(ctx, input.SelectedToolIDs, supportsVision, s.webSearchEnabledForUser(ctx, input.UserID))
 	if err != nil {
 		retErr = err
 		return nil, err

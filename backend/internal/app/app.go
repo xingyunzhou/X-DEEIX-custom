@@ -47,6 +47,7 @@ import (
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/config"
 	moderationclient "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/contentmoderation"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/embedding"
+	infraexa "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/exa"
 	extractengines "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/extract/engines"
 	extractprobe "github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/extract/probe"
 	"github.com/DEEIX-AI/DEEIX-Chat/backend/internal/infra/geoip"
@@ -474,6 +475,7 @@ func NewAppWithOptions(opts Options) (*App, error) {
 		log,
 	)
 	conversationService.SetBillingService(billingService)
+	conversationService.SetWebSearchClient(infraexa.New(trustedOutboundPolicy))
 	conversationService.SetAuditWriter(auditService)
 	conversationService.SetObjectStoreProvider(objectStoreProvider)
 	conversationService.SetMCPRepository(mcpRepo)

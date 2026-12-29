@@ -22,6 +22,7 @@ import {
   Eye,
   EyeOff,
   Film,
+  Globe,
   Image,
   ImageOff,
   ImagePlus,
@@ -72,7 +73,6 @@ import { PlusIcon } from "@/components/ui/plus";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ChatKnowledgeBases } from "@/features/chat/components/sections/chat-knowledge-bases";
 import { ChatMCP } from "@/features/chat/components/sections/chat-mcp";
-import { ChatModelConfig } from "@/features/chat/components/sections/chat-model-config";
 import { ChatModelPicker } from "@/features/chat/components/sections/chat-model-picker";
 import { ChatQuickPrompts } from "@/features/chat/components/sections/chat-quick-prompts";
 import { ChatMentionMenuPortal } from "@/features/chat/components/shared/chat-mention-menu";
@@ -186,6 +186,7 @@ type ChatInputProps = {
   defaultToolIDs: number[];
   queuedMessages: QueuedComposerMessage[];
   htmlVisualPromptEnabled: boolean;
+  webSearchEnabled: boolean;
   maxSelectedTools: number;
   maxSelectedSkills: number;
   toolsLoading: boolean;
@@ -209,6 +210,7 @@ type ChatInputProps = {
   onSelectedKnowledgeBasesChange: (ids: string[]) => void;
   onDefaultToolsChange: (toolIDs: number[]) => void | Promise<void>;
   onHTMLVisualPromptChange: (enabled: boolean) => void;
+  onWebSearchChange: (enabled: boolean) => void;
   onOptionsChange: React.Dispatch<React.SetStateAction<ConversationOptions>>;
   onOptionsReset: (defaults?: ConversationOptions) => void;
   onOptionsDefaultRestore: () => Promise<ConversationOptions | null>;
@@ -387,14 +389,13 @@ function ChatInputComponent({
   defaultToolIDs,
   queuedMessages,
   htmlVisualPromptEnabled,
+  webSearchEnabled,
   maxSelectedTools,
 
   maxSelectedSkills,
   toolsLoading,
   toolsErrorMsg = "",
   options,
-  defaultOptions,
-  modelOptionPolicy,
   modelLoading,
   modelDisabled = false,
   hideModelPicker = false,
@@ -410,9 +411,8 @@ function ChatInputComponent({
   onSelectedKnowledgeBasesChange,
   onDefaultToolsChange,
   onHTMLVisualPromptChange,
+  onWebSearchChange,
   onOptionsChange,
-  onOptionsReset,
-  onOptionsDefaultRestore,
   onAttachExistingFile,
   onUploadFiles,
   onCaptureScreenshot,
@@ -575,7 +575,6 @@ function ChatInputComponent({
     () => modelOptions.find((item) => item.platformModelName === selectedPlatformModelName) ?? null,
     [modelOptions, selectedPlatformModelName],
   );
-  const selectedProtocols = React.useMemo(() => selectedModel?.protocols ?? [], [selectedModel]);
   const selectedModelName = selectedModel?.platformModelName || selectedPlatformModelName;
   const showModelControls = !hideModelPicker;
   const reasoningEffortProtocol = resolveReasoningEffortProtocol(selectedModel?.protocols ?? []);
@@ -645,20 +644,9 @@ function ChatInputComponent({
   );
   const composerModeIndicator = resolveComposerModeIndicator(submitDecision, tComposer);
   const ComposerModeIcon = composerModeIndicator?.icon;
-  const taskOptionConfig = submitTask === "video_extension" ? selectedModel?.videoExtension : null;
-  const modelConfigOptions = React.useMemo(() => {
-    if (!taskOptionConfig) {
-      return options;
-    }
-    const duration = Number(options.duration);
-    return {
-      ...options,
-      duration: Number.isInteger(duration) && duration >= 2 && duration <= 10 ? duration : 6,
-    };
-  }, [options, taskOptionConfig]);
-  const modelOptionPolicyDisabled = modelOptionPolicy?.mode?.trim() === "disabled";
   const showMCPToolsButton = (availableTools.length > 0 || toolsErrorMsg !== "") && !isMediaMode;
   const showHTMLVisualPromptButton = !isMediaMode;
+  const showWebSearchButton = !isMediaMode;
   const showQuickPromptsButton = !isMediaMode;
   const hasComposerAttachments = attachments.length > 0 || uploadingAttachments.length > 0;
   const sortableFileIDs = React.useMemo(
@@ -1301,22 +1289,29 @@ function ChatInputComponent({
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              {showModelControls && !modelOptionPolicyDisabled ? (
-                <ChatModelConfig
-                  disabled={loading || uploading || modelLoading}
-                  options={modelConfigOptions}
-                  defaultOptions={taskOptionConfig?.defaultOptions ?? defaultOptions}
-                  optionControls={taskOptionConfig?.optionControls ?? selectedModel?.optionControls ?? []}
-                  lockedOptionPaths={taskOptionConfig ? [] : selectedModel?.lockedOptionPaths ?? []}
-                  nativeToolKeys={selectedModel?.nativeToolKeys ?? []}
-                  nativeTools={selectedModel?.nativeTools ?? []}
-                  modelOptionPolicy={modelOptionPolicy}
-                  selectedProtocols={selectedProtocols}
-                  selectedModelName={selectedModelName}
-                  onOptionsChange={onOptionsChange}
-                  onOptionsReset={onOptionsReset}
-                  onDefaultOptionsRestore={onOptionsDefaultRestore}
-                />
+              {showWebSearchButton ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <InputGroupButton
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className={cn(
+                        "size-7 rounded-md text-muted-foreground hover:text-foreground sm:size-8",
+                        webSearchEnabled && "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary",
+                      )}
+                      disabled={loading || uploading}
+                      aria-label={tComposer("webSearch")}
+                      aria-pressed={webSearchEnabled}
+                      onClick={() => onWebSearchChange(!webSearchEnabled)}
+                    >
+                      <Globe className="size-4" strokeWidth={1.6} />
+                    </InputGroupButton>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="text-xs">
+                    {tComposer("webSearch")}
+                  </TooltipContent>
+                </Tooltip>
               ) : null}
 
               {showMCPToolsButton && toolsErrorMsg ? (

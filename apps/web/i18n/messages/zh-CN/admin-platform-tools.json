@@ -21,6 +21,17 @@
     "noImageGenModels": "未找到 kind 含 image_gen 的模型，请先在「模型」中把模型 kind 标记为 image_gen。",
     "loadModelsFailed": "模型列表加载失败"
   },
+  "exa": {
+    "title": "Exa 联网搜索（web_search）",
+    "description": "通过 Exa Search API 向模型暴露 web_search 工具，让会话可以检索实时网络内容。用户在输入框开启联网搜索（地球图标）时生效。添加一个或多个 API Key，调用工具时平台自动轮换使用。",
+    "enabledLabel": "启用 web_search 工具",
+    "enabledDescription": "开启且至少配置一个 API Key 后，用户在输入框开启联网搜索时模型可调用 web_search 工具检索实时网络内容。",
+    "apiKeysLabel": "API Key",
+    "apiKeysDescription": "Exa API Key 列表。备注仅供自己参考，例如「主 Key」、「备用 Key」。",
+    "keyPlaceholder": "Exa API Key",
+    "notePlaceholder": "备注（可选）",
+    "addApiKey": "添加 API Key"
+  },
   "fields": {
     "enabled": {
       "label": "启用平台 Agent 工具",

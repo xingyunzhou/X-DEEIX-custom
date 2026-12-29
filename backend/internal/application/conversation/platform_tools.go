@@ -151,6 +151,23 @@ func platformToolRegistry() map[string]platformToolEntry {
 			handler:     (*Service).platformGenerateImage,
 			auditAction: "platform_tools.image_gen",
 		},
+		"web_search": {
+			definition: llm.ToolDefinition{
+				Name: "web_search",
+				Description: "Search the live web for up-to-date information and return relevant pages with title, URL, publish date, highlights and snippet. " +
+					"Use this when the user asks about recent events, current facts, or any question that needs real-time web information.",
+				InputSchema: json.RawMessage(`{
+					"type":"object","properties":{
+						"query":{"type":"string","description":"Natural language search query"},
+						"numResults":{"type":"integer","description":"Number of results to return (default 5, max 10)"},
+						"includeDomains":{"type":"array","items":{"type":"string"},"description":"Optional list of domains to include"},
+						"excludeDomains":{"type":"array","items":{"type":"string"},"description":"Optional list of domains to exclude"}
+					},"required":["query"]
+				}`),
+			},
+			kind:    platformToolRead,
+			handler: (*Service).platformWebSearch,
+		},
 		"list_files": {
 			definition: llm.ToolDefinition{
 				Name: "list_files",
@@ -1011,11 +1028,20 @@ func (s *Service) appendPlatformToolRuntime(ctx context.Context, result *selecte
 	for _, name := range names {
 		entry := registry[name]
 		isCredentialTool := strings.HasPrefix(name, "credential_")
-		if !toolsEnabled && !isCredentialTool {
-			continue
-		}
-		if entry.kind == platformToolWrite && !writeEnabled && !isCredentialTool {
-			continue
+		if name == "web_search" {
+			if !result.webSearchEnabled {
+				continue
+			}
+			if strings.TrimSpace(values[platformWebSearchSettingEnabledKey]) != "true" || len(parseWebSearchAPIKeys(values[platformWebSearchSettingAPIKeysKey])) == 0 {
+				continue
+			}
+		} else {
+			if !toolsEnabled && !isCredentialTool {
+				continue
+			}
+			if entry.kind == platformToolWrite && !writeEnabled && !isCredentialTool {
+				continue
+			}
 		}
 		if name == "image_gen" {
 			imageGenEnabled := strings.TrimSpace(values["image_gen_enabled"]) == "true"

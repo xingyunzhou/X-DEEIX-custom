@@ -696,6 +696,12 @@ func validateLegacyCustomPatchItem(item PatchItem) error {
 		}
 	case "platform_tools:image_gen_channels":
 		return validateImageGenChannelsJSON(value, key)
+	case "platform_tools:exa_enabled":
+		if _, err := strconv.ParseBool(value); err != nil {
+			return fmt.Errorf("%s must be bool", key)
+		}
+	case "platform_tools:exa_api_keys":
+		return validateExaAPIKeysJSON(value, key)
 	}
 	return nil
 }
@@ -724,6 +730,43 @@ func validateMultimodalDelegationModalities(value string, key string) error {
 type imageGenChannelSetting struct {
 	Model string `json:"model"`
 	Note  string `json:"note,omitempty"`
+}
+
+type exaAPIKeySetting struct {
+	Key  string `json:"key"`
+	Note string `json:"note,omitempty"`
+}
+
+func validateExaAPIKeysJSON(value string, key string) error {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return fmt.Errorf("%s is required", key)
+	}
+	var items []exaAPIKeySetting
+	if err := json.Unmarshal([]byte(value), &items); err != nil {
+		return fmt.Errorf("%s must be a JSON array", key)
+	}
+	if len(items) > 64 {
+		return fmt.Errorf("%s must contain at most 64 keys", key)
+	}
+	seen := make(map[string]struct{}, len(items))
+	for _, item := range items {
+		apiKey := strings.TrimSpace(item.Key)
+		if apiKey == "" {
+			return fmt.Errorf("%s items require key", key)
+		}
+		if len(apiKey) > 512 {
+			return fmt.Errorf("%s item key is too long", key)
+		}
+		if len(item.Note) > 512 {
+			return fmt.Errorf("%s item note is too long", key)
+		}
+		if _, ok := seen[apiKey]; ok {
+			return fmt.Errorf("%s contains duplicate key", key)
+		}
+		seen[apiKey] = struct{}{}
+	}
+	return nil
 }
 
 func validateImageGenChannelsJSON(value string, key string) error {
